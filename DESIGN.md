@@ -1,13 +1,13 @@
 # HA Deploy — deploy flow design
 
-Status: implemented on `wip-deploy-with-tmp`; not pushed. The full deploy flow
-still needs an end-to-end server retest.
+Status: deploy flow implemented and validated on `main` (at `bd94cb9`). The
+broader v2c/v2d work remains.
 
 ## Implementation context
 
 ### Repo state
 
-- Branch: `wip-deploy-with-tmp`; not pushed. See `git log` for the current tip.
+- Branch: `main`; locally level with `origin/main` at `bd94cb9`.
 - The scratch commit `f4d8c6b` was reverted. The app files are `deploy.py`,
   `git_state.py`, `ha_core.py`, `server.py`, `supervisor.py`, and `index.html`.
 - The draft modules `deploy_scratch.py`, `types.py`, and `ha_core_utils.py` are
@@ -80,10 +80,12 @@ were replaced.
 ### Server and retest
 
 - HAOS 18.4 amd64 at `192.168.0.30`; Core 2026.11.0; Supervisor 2026.10.5.
-- App 2026.3.1 is installed. The app source version is 2026.3.3.
-- Only the happy path has been validated end-to-end on the server.
-- Next: Adrian pushes, updates the app, and retests the full Deploy flow with
-  backup. No server access from the agent.
+- App source version is 2026.3.3. The app has been updated and the deploy step
+  works.
+- Deploy happy path validated end-to-end. Failure/recovery paths still need
+  manual server-side retest.
+- Next: retest failure/recovery paths, then v2c/v2d. No server access from the
+  agent.
 
 ### Prior decisions that must not be re-litigated
 
@@ -645,6 +647,42 @@ settled and implemented as described.
    `BlockedBeforeBackup`, `BlockedAfterStop`, `BlockedByPull`, and
    `BlockedByVerify`; `restart` is added to the blocked-after-stop variants.
    These are additive payload changes.
+
+## Future work
+
+The deploy round is complete. The remaining planned rounds are v2c and v2d. The
+auto-push policy is **not** settled; treat it as deferred until v2c design is
+finalized.
+
+### v2c — Publish
+
+Feature: a Publish button that commits local HA config changes and pushes them
+to GitHub.
+
+Planned behavior:
+
+- Commit + push from the app.
+- Diff preview before push.
+- Manual confirm by default.
+- Config switch for policy.
+- Auto-push policy options:
+  - **A**: all tracked changes, with guards (YAML parse, origin up to date, no
+    concurrent push, secrets/runtime scan).
+  - **D**: additions and removals only.
+  - **I**: additions only.
+  - **M**: manual confirm, no auto-push (proposed default).
+- The policy was explicitly deferred during the v2b design; do not assume a
+  choice has been made.
+- Keep `/debug` until v2c is done and the manual vs auto decision is settled.
+- Do not remove `/debug` or clean up until deploy and publish are resolved.
+
+### v2d — UI polish
+
+- Render `??` as "untracked".
+- Colored grouping of status changes by `kind`.
+- Custom confirmation modal instead of browser `confirm()`.
+- Refresh timer.
+- `log_level` app option.
 
 ## Testing strategy
 
