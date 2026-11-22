@@ -1,7 +1,8 @@
 # HA Deploy — deploy flow design
 
 Status: deploy flow implemented and validated on `main` (at `bd94cb9`). The
-broader v2c/v2d work remains.
+v2c publish/frontend design is settled below but not implemented. v2d remains
+future work.
 
 ## Implementation context
 
@@ -13,6 +14,8 @@ broader v2c/v2d work remains.
 - The draft modules `deploy_scratch.py`, `types.py`, and `ha_core_utils.py` are
   gone. `supervisor.py` and `git_state.py` were reintroduced as the extracted
   modules, not drafts. Their old history remains available if needed.
+- v2c adds `publish.py`, `frontend/` (Elm source), and `rootfs/app/web/`
+  (compiled frontend assets). These are design targets, not present yet.
 - Existing plans:
   - `~/.opencode/plan/plan.md` — deploy-flow behavior spec.
   - `~/.opencode/plan/plan-typing.md` — typing round and addendum.
@@ -143,7 +146,9 @@ supervisor.py  ->  no app-specific imports
 git_state.py   ->  subprocess only
 ha_core.py     ->  supervisor
 deploy.py      ->  git_state + ha_core + supervisor
-server.py      ->  deploy + git_state
+publish.py     ->  git_state
+server.py      ->  deploy + publish + git_state
+frontend/      ->  compiled into rootfs/app/web/main.js
 ```
 
 ### `supervisor.py`
@@ -194,19 +199,64 @@ Owns the deploy vocabulary, phases, and presentation:
 - `_start_with_retry()`, `_finish_success()`, `_finish_blocked()`
 - `deploy()`, `describe()`
 
+### `publish.py`
+
+Owns selective publish vocabulary and orchestration:
+
+- `PublishFile`
+- `PublishPreviewReady`, `PublishPreviewBlocked`, `PublishPreview`
+- `PublishDiffText`, `PublishDiffBinary`, `PublishDiffFailed`, `PublishDiff`
+- `PublishRequest`, `PublishRequestInvalid`
+- `PublishSucceeded`, `PublishBlocked`, `PublishStale`,
+  `PublishCommitFailed`, `PublishPushFailed`, `PublishOutcome`
+- `PushSucceeded`, `PushBlocked`, `PushFailed`, `PushNothing`, `PushOutcome`
+- `preview()`, `diff()`, `publish()`, `retry_push()`
+
+`git_state.py` supplies the raw status snapshot and git primitives;
+`publish.py` owns the selective flow. There is no auto-push policy enum and no
+background watcher.
+
+### `frontend/`
+
+Elm source, compiled ahead of time:
+
+- `elm.json`
+- `src/Main.elm` — `Browser.element`, `init`/`update`/`view`
+- `src/Types.elm` — Elm mirrors of the server sum types
+- `src/Api.elm` — JSON decoders and `Http` calls
+- `src/View.elm` — status, publish, and deploy views
+
+The compiled artifact is committed at `rootfs/app/web/main.js`; CSS lives at
+`rootfs/app/web/styles.css`. The runtime image contains neither Elm nor Node.
+
 ### `server.py`
 
-Routes and serialization only. It calls `deploy.deploy()` and optionally
-`deploy.describe()`; it does not sequence phases.
+Routes and serialization only. It calls `deploy.deploy()`,
+`publish.preview()`, `publish.diff()`, `publish.publish()`, and
+`publish.retry_push()`; it does not sequence phases.
 
-Current routes:
+Current and planned routes:
 
 - `GET /status` serves `StatusView`.
 - `POST /deploy` runs the deploy and serializes `DeployOutcome`.
-- `GET /health`, `GET /debug`, `GET /`, and `POST /create` also exist.
+- `GET /publish/preview` serves `PublishPreview`.
+- `GET /publish/diff?path=...` serves `PublishDiff`.
+- `POST /publish` decodes `PublishRequest` and serves `PublishOutcome`.
+- `POST /publish/push` serves `PushOutcome`.
+- `GET /web/main.js` and `GET /web/styles.css` serve the compiled Elm assets.
+- `GET /health`, `GET /debug`, `GET /`, and `POST /create` also exist. The new
+  Elm UI does not call `POST /create`.
 
-`index.html` currently checks `view.gate.kind === "gate-pass"`; preserve that
-contract unless the UI is deliberately changed.
+The Elm frontend uses `Http.expectJson`, so every expected domain outcome
+returns `200` with its typed JSON payload, including blocked and failed
+variants. `500` is reserved for the route's last-resort crash response. This
+changes `/deploy`: blocked deploy outcomes return `200` too, so Elm can decode
+them instead of seeing only `BadStatus`. The UI does not decide behavior from
+HTTP status.
+
+Static assets are served from a fixed mapping, not a generic filesystem
+handler. `index.html` remains the shell; the Elm app decodes `StatusView` and
+renders the gate from `gate.kind`.
 
 ### Tests
 
@@ -218,6 +268,7 @@ Mirror the modules:
 - `test_ha_core.py`
 - `test_deploy.py`
 - `test_steps.py`
+- `test_publish.py`
 - `test_routes.py`
 
 Do not add `types.py`, `models.py`, or `errors.py` dumping grounds. Each module
@@ -648,41 +699,146 @@ settled and implemented as described.
    `BlockedByVerify`; `restart` is added to the blocked-after-stop variants.
    These are additive payload changes.
 
-## Future work
+## Publish design (v2c)
 
-The deploy round is complete. The remaining planned rounds are v2c and v2d. The
-auto-push policy is **not** settled; treat it as deferred until v2c design is
-finalized.
+Publish commits selected config files and pushes them. It is deliberately
+selective: there is no background watcher and no A/D/I/M auto-push policy. The
+user chooses whole files, optionally reviews diffs, writes the commit message,
+and presses Publish.
 
-### v2c — Publish
+### Decisions
 
-Feature: a Publish button that commits local HA config changes and pushes them
-to GitHub.
+- File-level selection only. Hunk-level selection is out of scope.
+- Every status entry is selectable: modifications, deletions, and untracked
+  files.
+- Selecting a file does not require opening its diff. Diffs are lazy-loaded.
+- Nothing is selected initially.
+- The commit message is editable, prefilled, and required non-empty.
+- Published commits use `HA Deploy <ha-deploy@localhost>`.
+- No auto-push. v2c has no watcher and no policy enum.
+- Existing unpushed commits are pushed too; the UI shows the ahead count.
+- A failed push keeps the local commit and offers Retry push.
+- A stale preview is rejected; the user must refresh.
+- Only selected paths are staged and committed; unrelated staged changes are
+  left alone.
+- v2c adds no app options and leaves `options`/`schema` empty. The fixed commit
+  identity keeps configuration out of this round; `log_level` remains v2d.
 
-Planned behavior:
+### Preview
 
-- Commit + push from the app.
-- Diff preview before push.
-- Manual confirm by default.
-- Config switch for policy.
-- Auto-push policy options:
-  - **A**: all tracked changes, with guards (YAML parse, origin up to date, no
-    concurrent push, secrets/runtime scan).
-  - **D**: additions and removals only.
-  - **I**: additions only.
-  - **M**: manual confirm, no auto-push (proposed default).
-- The policy was explicitly deferred during the v2b design; do not assume a
-  choice has been made.
-- Keep `/debug` until v2c is done and the manual vs auto decision is settled.
-- Do not remove `/debug` or clean up until deploy and publish are resolved.
+`GET /publish/preview`:
 
-### v2d — UI polish
+1. Acquire the shared mutation lock.
+2. `git fetch origin`.
+3. Read a raw status snapshot: branch, ahead, behind, and every status entry.
+4. Return `PublishPreviewBlocked` for fetch/auth/status failure, behind origin,
+   diverged branch, or a missing upstream.
+5. Return `PublishPreviewReady` with `branch`, `ahead`, `behind`, `files`, and
+   `preview_id`. `files` includes every status entry, including untracked
+   files. A clean tree is a ready preview with an empty file list; the UI can
+   still offer Push when `ahead > 0`.
 
-- Render `??` as "untracked".
+`preview_id` is a SHA-256 fingerprint over the status output, `HEAD`, the binary
+diff of tracked changes, and the content hashes of untracked files. It covers
+the snapshot without sending every diff to the browser.
+
+### Diff
+
+`GET /publish/diff?path=...`:
+
+- Reject a path that is not in the current status snapshot.
+- Tracked path: `git diff HEAD -- <path>`, so staged and unstaged changes are
+  both shown.
+- Untracked path: `git diff --no-index -- /dev/null <path>`; exit code 1 is the
+  normal result for a difference.
+- Binary or unreadable content: `PublishDiffBinary` or `PublishDiffFailed`.
+- Otherwise `PublishDiffText(path, diff)`.
+
+The diff endpoint is advisory. Selecting a file never requires fetching its
+diff, and publish does not require every selected diff to have been viewed.
+
+### Publish request
+
+`POST /publish` accepts `PublishRequest(paths, message, preview_id)`.
+
+1. Decode at the boundary. Invalid JSON or shape is `PublishRequestInvalid`.
+2. Reject an empty path list or an empty commit message.
+3. Acquire the shared mutation lock.
+4. Recompute the status snapshot and `preview_id`.
+5. If the fingerprint differs, return `PublishStale`.
+6. Reject any selected path that is no longer present in status.
+7. `git add -A -- <paths>`.
+8. Commit only those paths:
+   `git -c user.name=HA Deploy -c user.email=ha-deploy@localhost commit --only -m <message> -- <paths>`.
+9. `git push`.
+10. Return `PublishSucceeded` with the branch, commit hash, and number of
+    commits pushed.
+
+`git commit --only` keeps unrelated staged changes out of the new commit. If the
+commit fails, selected paths may remain staged; the UI refreshes status and
+reports the failure. If the push fails after a successful commit, return
+`PublishPushFailed(commit, reason)` and leave the commit in place.
+
+### Retry push
+
+`POST /publish/push`:
+
+1. Acquire the shared mutation lock.
+2. Fetch origin and read status.
+3. Block on fetch/auth/status failure, behind origin, diverged branch, or a
+   missing upstream.
+4. If `ahead == 0`, return `PushNothing`.
+5. `git push`.
+6. Return `PushSucceeded` or `PushFailed`.
+
+This handles both a failed Publish push and pre-existing unpushed commits.
+
+### Concurrency and safety
+
+- One process-wide lock serializes deploy, publish, and retry-push.
+- The lock is held across fetch, status, stage, commit, and push.
+- Publish never runs automatically.
+- There is no YAML parse guard or secrets scan in v2c. The user reviews the
+  selected file list and can inspect any diff.
+
+### Elm frontend
+
+- Elm 0.19.1, `Browser.element`; no URL routing.
+- `init` loads `/status` and `/publish/preview`.
+- The model holds status, preview, selected paths, active diff, commit message,
+  busy state, and the last result.
+- The publish panel renders the file list with status and path, a checkbox per
+  file, and Select all / Select none.
+- Clicking a row loads its diff on demand. The checkbox is independent.
+- Publish is disabled when nothing is selected, the message is empty, a request
+  is running, or the preview is stale.
+- When `ahead > 0`, the panel states how many existing commits will also be
+  pushed.
+- `PublishPushFailed` renders Retry push; `PublishStale` renders Refresh.
+- The deploy panel remains, decoding `DeployOutcome`.
+- The old “Create test file” button is removed from the UI. `POST /create`
+  remains until v2d cleanup.
+- The custom confirmation modal is v2d; v2c uses the selection and Publish
+  button as the explicit confirmation.
+
+### Build and shipping
+
+- Pin Elm 0.19.1.
+- Build from `frontend/`:
+  `elm make src/Main.elm --optimize --output=../ha_deploy/rootfs/app/web/main.js`.
+- Commit the compiled `main.js`.
+- Docker copies `rootfs/` only; the image contains no Elm or Node.
+- Add a documented build step for frontend changes. The Elm compiler is the
+  frontend type check; backend route tests cover the JSON contract.
+
+## Remaining future work (v2d)
+
+- Render `??` as “untracked”.
 - Colored grouping of status changes by `kind`.
-- Custom confirmation modal instead of browser `confirm()`.
+- Custom confirmation modal instead of the inline publish confirmation.
 - Refresh timer.
 - `log_level` app option.
+- Remove `/debug` and `POST /create` after deploy and publish are settled.
 
 ## Testing strategy
 
@@ -699,4 +855,14 @@ Planned behavior:
 - Phase functions: one test per early-return point; assert no later step runs.
 - `describe`: exact strings for success, each blocked variant, and both start
   results.
-- Route tests: serialization only; no phase logic in `server.py`.
+- Publish preview: ready with clean/ahead/files; blocked for fetch, auth,
+  status, behind, diverged, and missing upstream.
+- Publish diff: tracked, staged-plus-unstaged, untracked, deleted, binary, and
+  invalid-path variants.
+- Publish request: invalid decode, empty paths, empty message, stale preview,
+  missing selected path, selected-only staging, commit failure, push failure,
+  and success.
+- Retry push: ahead pushes, `PushNothing` at zero ahead, blocked behind/diverged,
+  and push failure.
+- Route tests: serialization only; no phase logic in `server.py`. Expected
+  domain outcomes return `200`; only `RouteCrash` returns `500`.
