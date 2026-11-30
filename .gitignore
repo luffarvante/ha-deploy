@@ -11,6 +11,9 @@ __pycache__/
 # Dev environment (never tracked)
 .venv/
 
+# Elm build cache (compiled main.js is tracked)
+frontend/elm-stuff/
+
 
 .idea
 

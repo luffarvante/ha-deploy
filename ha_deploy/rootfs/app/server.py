@@ -35,6 +35,18 @@ try:
 except OSError as e:
     raise SystemExit(f"index.html missing next to server.py: {e}") from e
 
+_WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+_WEB_ASSETS: dict[str, tuple[bytes, str]] = {}
+for _route, _filename, _content_type in (
+    ("/web/main.js", "main.js", "text/javascript; charset=utf-8"),
+    ("/web/styles.css", "styles.css", "text/css; charset=utf-8"),
+):
+    try:
+        with open(os.path.join(_WEB_DIR, _filename), "rb") as f:
+            _WEB_ASSETS[_route] = (f.read(), _content_type)
+    except OSError as e:
+        raise SystemExit(f"web asset {_filename} missing next to server.py: {e}") from e
+
 
 class Handler(BaseHTTPRequestHandler):
     """HTTP routes for the UI, status checks, deploy, and publish."""
@@ -97,6 +109,15 @@ class Handler(BaseHTTPRequestHandler):
         if request_path == "/status":
             result = git_state.status_view(git_state.derive_git_env())
             self._send_json(result.model_dump_json().encode())
+            return
+        if request_path in _WEB_ASSETS:
+            data, content_type = _WEB_ASSETS[request_path]
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
             return
         if request_path == "/publish/preview":
             try:

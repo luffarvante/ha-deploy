@@ -1,21 +1,21 @@
 # HA Deploy — deploy flow design
 
 Status: deploy flow implemented and validated on `main` (at `bd94cb9`). The
-v2c publish/frontend design is settled below but not implemented. v2d remains
-future work.
+v2c publish backend and Elm frontend are implemented. v2d remains future work.
 
 ## Implementation context
 
 ### Repo state
 
-- Branch: `main`; locally level with `origin/main` at `bd94cb9`.
+- Branch: `main`; the deploy baseline is `bd94cb9`.
 - The scratch commit `f4d8c6b` was reverted. The app files are `deploy.py`,
-  `git_state.py`, `ha_core.py`, `server.py`, `supervisor.py`, and `index.html`.
+  `git_state.py`, `ha_core.py`, `publish.py`, `server.py`, `supervisor.py`, and
+  `index.html`.
 - The draft modules `deploy_scratch.py`, `types.py`, and `ha_core_utils.py` are
   gone. `supervisor.py` and `git_state.py` were reintroduced as the extracted
   modules, not drafts. Their old history remains available if needed.
 - v2c adds `publish.py`, `frontend/` (Elm source), and `rootfs/app/web/`
-  (compiled frontend assets). These are design targets, not present yet.
+  (compiled frontend assets). The backend and frontend are implemented.
 - Existing plans:
   - `~/.opencode/plan/plan.md` — deploy-flow behavior spec.
   - `~/.opencode/plan/plan-typing.md` — typing round and addendum.
@@ -35,9 +35,8 @@ Run from the project root:
 
 Current baseline:
 
-- `pytest`: 111 passed.
-- `basedpyright`: 0 errors, 757 warning-level diagnostics. The bare command
-  exits `1` because of the warnings; `--level error` exits `0`.
+- `pytest`: 156 passed.
+- `basedpyright`: 0 errors; `--level error` exits `0`.
 - `ruff check`: passes.
 - `ruff format --check`: passes after `DESIGN.md` is formatted.
 - Dev venv: Python 3.10. App image: Alpine 3.22, Python 3.12.
@@ -221,10 +220,10 @@ background watcher.
 Elm source, compiled ahead of time:
 
 - `elm.json`
-- `src/Main.elm` — `Browser.element`, `init`/`update`/`view`
+- `src/Main.elm` — `Browser.element` wiring, `init`, and `update`
 - `src/Types.elm` — Elm mirrors of the server sum types
 - `src/Api.elm` — JSON decoders and `Http` calls
-- `src/View.elm` — status, publish, and deploy views
+- `src/View.elm` — UI model, messages, and status/publish/deploy views
 
 The compiled artifact is committed at `rootfs/app/web/main.js`; CSS lives at
 `rootfs/app/web/styles.css`. The runtime image contains neither Elm nor Node.

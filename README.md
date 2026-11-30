@@ -18,25 +18,40 @@ Before using status checks, copy the server's deploy key to `/share`:
    (mode 600) and uses it for `git fetch`.
 
 The deploy key is repository-scoped (only the HA config repo), so the app
-cannot push to your other repos.
+cannot push to your other repos. Deploy only needs read access; Publish needs
+write access to that repository.
 
-## Status check (v2026.2.0)
-On page load the app runs `git fetch` + `git status` and shows a summary:
-clean / only additions / only deletions / contains updates / untracked only /
-diverged / behind origin / auth error. Use **Refresh** to re-run; the
-"checked Xs ago" timer updates live.
+## Status check
+On page load the app runs `git fetch` + `git status` and shows the current
+state and whether deploy is allowed. Use **Refresh** to re-run.
 
-## Deploy button (v2026.3.3)
-Click **Deploy (pull config from Git → server)** to pull the latest config
-from Git into the server. This triggers a full backup first, then stops HA,
-pulls, and starts HA. If gate #2, the pull, or verify fails after HA stops, the
-app attempts one restart. If the final start fails, it retries once and reports
-that the core is not running. The button is only enabled when the status gate
-passes (no unpushed commits, no modified tracked files).
+## Deploy
+Click **Deploy** to pull the latest config from Git into the server. This
+triggers a full backup first, then stops HA, pulls, and starts HA. If gate #2,
+the pull, or verify fails after HA stops, the app attempts one restart. If the
+final start fails, it retries once and reports that the core is not running.
+The button is only enabled when the status gate passes (no unpushed commits, no
+modified tracked files).
 
-## Test button
-Click **Create test file**. This writes `/homeassistant/ha-deploy-test.txt` containing `OHAI`.
-Verify the file appears in your HA config directory.
+## Publish
+The publish panel lists every changed path, including untracked files and
+deletions. Select whole files with the checkboxes (nothing is selected
+initially), optionally click a path to load its diff, edit the commit message,
+and click **Publish selected**.
+
+Only the selected paths are staged and committed; unrelated staged changes stay
+staged. Published commits use the fixed identity `HA Deploy
+<ha-deploy@localhost>`. Existing unpushed commits are pushed too. A failed push
+keeps the local commit and offers **Retry push**. If the repository changes
+after the preview, publishing is rejected until the preview is refreshed.
+
+## Frontend build
+The UI is Elm 0.19.1. The compiled `main.js` is committed, so the runtime image
+needs neither Elm nor Node. After frontend changes, rebuild from `frontend/`:
+
+```bash
+elm make src/Main.elm --optimize --output=../ha_deploy/rootfs/app/web/main.js
+```
 
 ## Credit
 Derived from [hassio-addons/addon-ssh](https://github.com/hassio-addons/addon-ssh) (MIT).

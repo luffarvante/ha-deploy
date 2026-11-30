@@ -63,6 +63,22 @@ def test_index_serves_index_html(api):
     assert status == 200
     assert body.decode() == server.INDEX_HTML
     assert ctype == "text/html; charset=utf-8"
+    assert b"web/main.js" in body
+    assert b"Elm.Main.init" in body
+
+
+def test_web_main_js_served(api):
+    status, body, ctype = request(api, "/web/main.js")
+    assert status == 200
+    assert ctype == "text/javascript; charset=utf-8"
+    assert body.startswith(b"(function(scope){")
+
+
+def test_web_styles_served(api):
+    status, body, ctype = request(api, "/web/styles.css")
+    assert status == 200
+    assert ctype == "text/css; charset=utf-8"
+    assert b":root" in body
 
 
 def test_debug_shape(api):
