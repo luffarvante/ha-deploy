@@ -431,7 +431,7 @@ def _diff_for_change(change: git_state.Change, env: dict[str, str]) -> PublishDi
         match git_state.diff_untracked_path(change.path, env):
             case git_state.RunGitSuccess(stdout=diff):
                 return _diff_text(change.path, diff)
-            case git_state.RunGitFailure(code=1, stdout=diff):
+            case git_state.RunGitFailure(code=1, stdout=diff, stderr=""):
                 return _diff_text(change.path, diff)
             case git_state.RunGitFailure(stdout=stdout, stderr=stderr):
                 return PublishDiffFailed(reason=_git_reason(stdout, stderr))
