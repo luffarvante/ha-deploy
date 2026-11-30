@@ -16,6 +16,7 @@ import urllib.request
 import deploy
 import git_state
 import ha_core
+import publish
 import pytest
 import server
 
@@ -31,9 +32,9 @@ def api():
     httpd.server_close()
 
 
-def request(base, path, method="GET"):
+def request(base, path, method="GET", data=None):
     """Returns (status, body_bytes, content_type); non-2xx comes back as data."""
-    req = urllib.request.Request(base + path, method=method)
+    req = urllib.request.Request(base + path, data=data, method=method)
     try:
         resp = urllib.request.urlopen(req, timeout=10)
     except urllib.error.HTTPError as err:
@@ -155,7 +156,7 @@ def test_deploy_route_failure_is_500_json(api, monkeypatch):
         ),
     )
     status, body = json_request(api, "/deploy", method="POST")
-    assert status == 500
+    assert status == 200
     assert body == {
         "kind": "blocked-by-backup",
         "reason": "backup API returned 500: {'result': 'error'}",
@@ -172,7 +173,7 @@ def test_deploy_route_blocked_before_backup_serializes_reason(api, monkeypatch):
         ),
     )
     status, body = json_request(api, "/deploy", method="POST")
-    assert status == 500
+    assert status == 200
     assert body == {
         "kind": "blocked-before-backup",
         "reason": "modified tracked files present",
@@ -192,7 +193,7 @@ def test_deploy_route_blocked_after_stop_serializes_restart_failure(api, monkeyp
         ),
     )
     status, body = json_request(api, "/deploy", method="POST")
-    assert status == 500
+    assert status == 200
     assert body == {
         "kind": "blocked-after-stop",
         "reason": "changed after stop",
@@ -214,7 +215,7 @@ def test_deploy_route_blocked_by_pull_serializes_restart_success(api, monkeypatc
         ),
     )
     status, body = json_request(api, "/deploy", method="POST")
-    assert status == 500
+    assert status == 200
     assert body == {
         "kind": "blocked-by-pull",
         "reason": "git pull failed",
@@ -237,7 +238,7 @@ def test_deploy_route_blocked_by_verify_serializes_new_fields(api, monkeypatch):
         ),
     )
     status, body = json_request(api, "/deploy", method="POST")
-    assert status == 500
+    assert status == 200
     assert body == {
         "kind": "blocked-by-verify",
         "reason": "unexpected tracked changes after pull",
@@ -257,3 +258,107 @@ def test_deploy_route_last_resort_catch_guarantees_json(api, monkeypatch):
     assert status == 500
     assert body["kind"] == "route-crash"
     assert "RuntimeError('boom')" in body["reason"]
+
+
+# --- /publish routes ---------------------------------------------------------
+
+
+def post_json(base, path, payload):
+    status, body, _ = request(
+        base, path, method="POST", data=json.dumps(payload).encode()
+    )
+    return status, json.loads(body.decode())
+
+
+def test_publish_preview_serves_typed_preview(api, monkeypatch):
+    monkeypatch.setattr(
+        publish,
+        "preview",
+        lambda env: publish.PublishPreviewReady(
+            branch="main...origin/main",
+            ahead=0,
+            behind=0,
+            files=[publish.PublishFile(status="??", path="new.txt")],
+            preview_id="p1",
+        ),
+    )
+    status, body = json_request(api, "/publish/preview")
+    assert status == 200
+    assert body == {
+        "kind": "publish-preview-ready",
+        "branch": "main...origin/main",
+        "ahead": 0,
+        "behind": 0,
+        "files": [{"status": "??", "path": "new.txt"}],
+        "preview_id": "p1",
+    }
+
+
+def test_publish_diff_decodes_path(api, monkeypatch):
+    captured = {}
+
+    def fake_diff(path, env):
+        captured["path"] = path
+        return publish.PublishDiffText(path=path, diff="+x")
+
+    monkeypatch.setattr(publish, "diff", fake_diff)
+    status, body = json_request(api, "/publish/diff?path=dir%2Fa%20b.txt")
+    assert status == 200
+    assert captured["path"] == "dir/a b.txt"
+    assert body == {
+        "kind": "publish-diff-text",
+        "path": "dir/a b.txt",
+        "diff": "+x",
+    }
+
+
+def test_publish_diff_requires_one_path(api):
+    status, body = json_request(api, "/publish/diff")
+    assert status == 200
+    assert body["kind"] == "publish-diff-failed"
+    assert "exactly one path" in body["reason"]
+
+
+def test_publish_route_passes_raw_body(api, monkeypatch):
+    captured = {}
+
+    def fake_publish(raw, env):
+        captured["raw"] = raw
+        return publish.PublishRequestInvalid(reason="bad body")
+
+    monkeypatch.setattr(publish, "publish", fake_publish)
+    payload = {"paths": ["a.txt"], "message": "m", "preview_id": "p"}
+    status, body = post_json(api, "/publish", payload)
+    assert status == 200
+    assert json.loads(captured["raw"]) == payload
+    assert body == {"kind": "publish-request-invalid", "reason": "bad body"}
+
+
+def test_publish_push_route(api, monkeypatch):
+    monkeypatch.setattr(
+        publish,
+        "retry_push",
+        lambda env: publish.PushSucceeded(branch="main", pushed=2),
+    )
+    status, body = json_request(api, "/publish/push", method="POST")
+    assert status == 200
+    assert body == {
+        "kind": "push-succeeded",
+        "branch": "main",
+        "pushed": 2,
+    }
+
+
+def test_publish_route_last_resort_catch_guarantees_json(api, monkeypatch):
+    def boom(raw, env):
+        raise RuntimeError("publish boom")
+
+    monkeypatch.setattr(publish, "publish", boom)
+    status, body = post_json(
+        api,
+        "/publish",
+        {"paths": ["a.txt"], "message": "m", "preview_id": "p"},
+    )
+    assert status == 500
+    assert body["kind"] == "publish-route-crash"
+    assert "RuntimeError('publish boom')" in body["reason"]

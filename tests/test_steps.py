@@ -170,7 +170,7 @@ def test_pull_failure_combines_streams(monkeypatch):
     monkeypatch.setattr(
         git_state,
         "run_git",
-        fake_run_git(git_state.RunGitFailure(stdout="o", stderr="e")),
+        fake_run_git(git_state.RunGitFailure(code=1, stdout="o", stderr="e")),
     )
     outcome = deploy.pull({})
     assert isinstance(outcome, deploy.PullFailed)
@@ -231,7 +231,9 @@ def test_verify_status_failure(monkeypatch):
     monkeypatch.setattr(
         git_state,
         "run_git",
-        fake_run_git(git_state.RunGitFailure(stdout="", stderr="fatal: bad object")),
+        fake_run_git(
+            git_state.RunGitFailure(code=128, stdout="", stderr="fatal: bad object")
+        ),
     )
     outcome = deploy.verify({}, "pulled output")
     assert isinstance(outcome, deploy.VerifyFailed)

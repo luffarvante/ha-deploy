@@ -149,7 +149,9 @@ def test_contains_updates(monkeypatch):
 def test_fetch_failure_has_no_branch(monkeypatch):
     state, _ = summarize(
         monkeypatch,
-        fetch_outcome=git_state.RunGitFailure(stdout="", stderr="connection timed out"),
+        fetch_outcome=git_state.RunGitFailure(
+            code=1, stdout="", stderr="connection timed out"
+        ),
     )
     assert state == git_state.FetchFailed(reason="connection timed out")
 
@@ -158,7 +160,7 @@ def test_fetch_auth_error(monkeypatch):
     state, _ = summarize(
         monkeypatch,
         fetch_outcome=git_state.RunGitFailure(
-            stdout="", stderr="Permission denied (publickey)"
+            code=1, stdout="", stderr="Permission denied (publickey)"
         ),
     )
     assert state == git_state.AuthError(reason="Permission denied (publickey)")
@@ -175,7 +177,7 @@ def test_status_failure(monkeypatch):
     state, _ = summarize(
         monkeypatch,
         status_outcome=git_state.RunGitFailure(
-            stdout="", stderr="fatal: not a git repository"
+            code=128, stdout="", stderr="fatal: not a git repository"
         ),
     )
     assert state == git_state.StatusFailed(reason="fatal: not a git repository")
@@ -307,10 +309,91 @@ def test_status_view_carries_state_and_gate(monkeypatch):
 def test_status_view_gate_blocked_keeps_state(monkeypatch):
     run_git, _ = make_run_git(
         git_state.RunGitSuccess(stdout="", stderr=""),
-        git_state.RunGitFailure(stdout="", stderr="fatal: bad object"),
+        git_state.RunGitFailure(code=128, stdout="", stderr="fatal: bad object"),
     )
     monkeypatch.setattr(git_state, "run_git", run_git)
     view = git_state.status_view(ENV)
     assert view.state == git_state.StatusFailed(reason="fatal: bad object")
     assert isinstance(view.gate, git_state.GateBlocked)
     assert "status failed" in view.gate.reason
+
+
+# --- publish status snapshot -------------------------------------------------
+
+
+def snapshot(monkeypatch, outcome):
+    calls = []
+
+    def _run_git(args, env):
+        calls.append((list(args), env))
+        return outcome
+
+    monkeypatch.setattr(git_state, "run_git", _run_git)
+    return git_state.read_status_snapshot(ENV), calls
+
+
+def test_status_snapshot_parses_expanded_status(monkeypatch):
+    result, calls = snapshot(
+        monkeypatch,
+        git_state.RunGitSuccess(
+            stdout=(
+                "## main...origin/main [ahead 2, behind 1]\0"
+                " M tracked.txt\0"
+                "?? dir/a file.txt\0"
+            ),
+            stderr="",
+        ),
+    )
+    assert result == git_state.StatusSnapshot(
+        branch="main...origin/main [ahead 2, behind 1]",
+        ahead=2,
+        behind=1,
+        changes=[
+            git_state.Change(status="M", path="tracked.txt"),
+            git_state.Change(status="??", path="dir/a file.txt"),
+        ],
+    )
+    assert calls == [
+        (
+            [
+                "status",
+                "--porcelain=v1",
+                "-z",
+                "-b",
+                "-uall",
+                "--no-renames",
+            ],
+            ENV,
+        )
+    ]
+
+
+def test_status_snapshot_missing_branch_is_failure(monkeypatch):
+    result, _ = snapshot(
+        monkeypatch,
+        git_state.RunGitSuccess(stdout="?? x.txt\0", stderr=""),
+    )
+    assert result == git_state.StatusSnapshotFailed(
+        reason="no branch line in status output"
+    )
+
+
+def test_status_snapshot_malformed_entry_is_failure(monkeypatch):
+    result, _ = snapshot(
+        monkeypatch,
+        git_state.RunGitSuccess(stdout="## main\0M\0", stderr=""),
+    )
+    assert isinstance(result, git_state.StatusSnapshotFailed)
+    assert "malformed status entry" in result.reason
+
+
+def test_status_snapshot_command_failure(monkeypatch):
+    result, _ = snapshot(
+        monkeypatch,
+        git_state.RunGitFailure(
+            code=128, stdout="", stderr="fatal: not a git repository"
+        ),
+    )
+    assert result == git_state.StatusSnapshotFailed(
+        reason="fatal: not a git repository"
+    )

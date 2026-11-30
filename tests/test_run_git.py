@@ -37,6 +37,7 @@ def test_run_git_failure_carries_streams(monkeypatch):
     monkeypatch.setattr(git_state.subprocess, "run", fake_run)
     outcome = git_state.run_git(["pull"], env={})
     assert isinstance(outcome, git_state.RunGitFailure)
+    assert outcome.code == 1
     assert outcome.stdout == "o"
     assert outcome.stderr == "e"
 

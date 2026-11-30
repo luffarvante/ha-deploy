@@ -27,9 +27,14 @@ class RunGitSuccess(BaseModel):
 
 
 class RunGitFailure(BaseModel):
-    """git ran and exited non-zero."""
+    """git ran and exited non-zero.
+
+    The exit code is carried because `git diff --no-index` uses 1 for a normal
+    difference; callers that only need success/failure can ignore it.
+    """
 
     kind: Literal["failure"] = "failure"
+    code: int
     stdout: str
     stderr: str
 
@@ -63,7 +68,11 @@ def run_git(args: list[str], env: dict[str, str]) -> RunGitOutcome:
         return RunGitException(reason=str(ex))
     if r.returncode == 0:
         return RunGitSuccess(stdout=r.stdout.strip(), stderr=r.stderr.strip())
-    return RunGitFailure(stdout=r.stdout.strip(), stderr=r.stderr.strip())
+    return RunGitFailure(
+        code=r.returncode,
+        stdout=r.stdout.strip(),
+        stderr=r.stderr.strip(),
+    )
 
 
 def derive_git_env() -> dict[str, str]:
@@ -199,6 +208,31 @@ def _classify_fetch(stderr: str) -> FetchFailed | AuthError:
     return FetchFailed(reason=stderr)
 
 
+class FetchSucceeded(BaseModel):
+    """git fetch origin completed."""
+
+    kind: Literal["fetch-succeeded"] = "fetch-succeeded"
+
+
+FetchOutcome = Annotated[
+    FetchSucceeded | FetchFailed | AuthError,
+    Field(discriminator="kind"),
+]
+
+
+def fetch_origin(env: dict[str, str]) -> FetchOutcome:
+    """Fetch origin and classify the outcome; never raises."""
+    match run_git(["fetch", "origin"], env):
+        case RunGitSuccess():
+            return FetchSucceeded()
+        case RunGitFailure(stdout=_, stderr=stderr):
+            return _classify_fetch(stderr)
+        case RunGitException(reason=reason):
+            return _classify_fetch(reason)
+        case never:
+            assert_never(never)
+
+
 def _classify_status(status_out: str) -> GitState:
     """Classify porcelain -b output; the branch comes from the ## line.
 
@@ -245,8 +279,8 @@ def _classify_status(status_out: str) -> GitState:
 
 def git_status_summary(env: dict[str, str]) -> GitState:
     """Git fetch origin + git status --porcelain=v1 -b; classifies the state."""
-    match run_git(["fetch", "origin"], env):
-        case RunGitSuccess():
+    match fetch_origin(env):
+        case FetchSucceeded():
             match run_git(["status", "--porcelain=v1", "-b"], env):
                 case RunGitSuccess(stdout=stdout):
                     return _classify_status(stdout)
@@ -256,12 +290,152 @@ def git_status_summary(env: dict[str, str]) -> GitState:
                     return StatusFailed(reason=reason)
                 case never:
                     assert_never(never)
-        case RunGitFailure(stdout=_, stderr=stderr):
-            return _classify_fetch(stderr)
-        case RunGitException(reason=reason):
-            return _classify_fetch(reason)
+        case FetchFailed() as failed:
+            return failed
+        case AuthError() as failed:
+            return failed
         case never:
             assert_never(never)
+
+
+# --- publish status snapshot -------------------------------------------------
+
+
+class StatusSnapshot(BaseModel):
+    """Raw status for publish: every changed path, including untracked files."""
+
+    kind: Literal["status-snapshot"] = "status-snapshot"
+    branch: str
+    ahead: int
+    behind: int
+    changes: list[Change]
+
+
+class StatusSnapshotFailed(BaseModel):
+    """git status could not produce a usable snapshot."""
+
+    kind: Literal["status-snapshot-failed"] = "status-snapshot-failed"
+    reason: str
+
+
+StatusSnapshotOutcome = Annotated[
+    StatusSnapshot | StatusSnapshotFailed,
+    Field(discriminator="kind"),
+]
+
+
+def _git_reason(stdout: str, stderr: str) -> str:
+    if stderr:
+        return stderr
+    if stdout:
+        return stdout
+    return "git command failed without output"
+
+
+def _parse_status_snapshot_z(status_out: str) -> StatusSnapshotOutcome:
+    """Parse `git status --porcelain=v1 -z -b -uall --no-renames`."""
+    entries = status_out.split("\0")
+    header = entries[0] if entries else ""
+    if not header.startswith("##"):
+        return StatusSnapshotFailed(reason="no branch line in status output")
+
+    branch = header[2:].strip()
+    ahead_match = re.search(r"ahead (\d+)", header)
+    behind_match = re.search(r"behind (\d+)", header)
+    changes: list[Change] = []
+    for entry in entries[1:]:
+        if not entry:
+            continue
+        if len(entry) < 4:
+            return StatusSnapshotFailed(reason=f"malformed status entry: {entry!r}")
+        path = entry[3:]
+        if not path:
+            return StatusSnapshotFailed(reason=f"empty status path: {entry!r}")
+        changes.append(Change(status=entry[:2].strip(), path=path))
+
+    return StatusSnapshot(
+        branch=branch,
+        ahead=int(ahead_match.group(1)) if ahead_match else 0,
+        behind=int(behind_match.group(1)) if behind_match else 0,
+        changes=changes,
+    )
+
+
+def read_status_snapshot(env: dict[str, str]) -> StatusSnapshotOutcome:
+    """Read an expanded, NUL-separated status snapshot for publish."""
+    match run_git(
+        ["status", "--porcelain=v1", "-z", "-b", "-uall", "--no-renames"], env
+    ):
+        case RunGitSuccess(stdout=stdout):
+            return _parse_status_snapshot_z(stdout)
+        case RunGitFailure(stdout=stdout, stderr=stderr):
+            return StatusSnapshotFailed(reason=_git_reason(stdout, stderr))
+        case RunGitException(reason=reason):
+            return StatusSnapshotFailed(reason=reason)
+        case never:
+            assert_never(never)
+
+
+# --- git primitives used by publish -----------------------------------------
+
+
+def diff_head_path(path: str, env: dict[str, str]) -> RunGitOutcome:
+    """Diff one tracked path against HEAD, including staged and unstaged edits."""
+    return run_git(["diff", "HEAD", "--", path], env)
+
+
+def diff_untracked_path(path: str, env: dict[str, str]) -> RunGitOutcome:
+    """Diff an untracked file against /dev/null."""
+    return run_git(["diff", "--no-index", "--", "/dev/null", path], env)
+
+
+def diff_head_binary(env: dict[str, str]) -> RunGitOutcome:
+    """Binary diff of every tracked change; used for the preview fingerprint."""
+    return run_git(["diff", "HEAD", "--binary"], env)
+
+
+def hash_object(path: str, env: dict[str, str]) -> RunGitOutcome:
+    """Hash one file as a git blob; used for untracked preview fingerprints."""
+    return run_git(["hash-object", "--", path], env)
+
+
+def stage_paths(paths: list[str], env: dict[str, str]) -> RunGitOutcome:
+    """Stage exactly the selected paths, including additions and deletions."""
+    return run_git(["add", "-A", "--", *paths], env)
+
+
+def commit_paths(paths: list[str], message: str, env: dict[str, str]) -> RunGitOutcome:
+    """Commit exactly the selected paths with the app's fixed identity."""
+    return run_git(
+        [
+            "-c",
+            "user.name=HA Deploy",
+            "-c",
+            "user.email=ha-deploy@localhost",
+            "commit",
+            "--only",
+            "-m",
+            message,
+            "--",
+            *paths,
+        ],
+        env,
+    )
+
+
+def push_branch(env: dict[str, str]) -> RunGitOutcome:
+    """Push the current branch to its configured upstream."""
+    return run_git(["push"], env)
+
+
+def head_commit(env: dict[str, str]) -> RunGitOutcome:
+    """Return the current HEAD commit hash."""
+    return run_git(["rev-parse", "HEAD"], env)
+
+
+def upstream_branch(env: dict[str, str]) -> RunGitOutcome:
+    """Return the current branch's upstream, or fail when none is configured."""
+    return run_git(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], env)
 
 
 # --- gate --------------------------------------------------------------------
