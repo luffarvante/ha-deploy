@@ -82,12 +82,12 @@ were replaced.
 ### Server and retest
 
 - HAOS 18.4 amd64 at `192.168.0.30`; Core 2026.11.0; Supervisor 2026.10.5.
-- App source version is 2026.4.0 (v2c publish + Elm UI). The last build
-  validated on the server was 2026.3.3; 2026.4.0 is not deployed yet.
-- Deploy happy path validated end-to-end. Failure/recovery paths still need
-  manual server-side retest.
-- Next: build/install 2026.4.0, retest failure/recovery paths and publish, then
-  v2d. No server access from the agent.
+- App source version is 2026.4.0 (v2c publish + Elm UI); pushed and installed,
+  basic server retest passed on 2026-12-01.
+- Deploy happy path validated end-to-end (on the earlier 2026.3.3 build).
+- Not yet exercised on the server: publish failure paths (stale preview
+  rejection, push failure + Retry push) and the deploy failure/recovery paths.
+- Next: those failure-path retests, then v2d. No server access from the agent.
 
 ### Prior decisions that must not be re-litigated
 
