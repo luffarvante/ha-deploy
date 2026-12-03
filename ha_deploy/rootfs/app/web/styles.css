@@ -125,6 +125,12 @@ button.link:hover {
   font-size: 1.15rem;
 }
 
+.panel-description {
+  margin: -0.35rem 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 .row {
   display: flex;
   align-items: center;

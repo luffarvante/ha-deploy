@@ -784,11 +784,11 @@ function _Debug_crash_UNUSED(identifier, fact1, fact2, fact3, fact4)
 
 function _Debug_regionToString(region)
 {
-	if (region.V.G === region.aa.G)
+	if (region.X.G === region.ac.G)
 	{
-		return 'on line ' + region.V.G;
+		return 'on line ' + region.X.G;
 	}
-	return 'on lines ' + region.V.G + ' through ' + region.aa.G;
+	return 'on lines ' + region.X.G + ' through ' + region.ac.G;
 }
 
 
@@ -1857,9 +1857,9 @@ var _Platform_worker = F4(function(impl, flagDecoder, debugMetadata, args)
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aS,
-		impl.a9,
-		impl.a6,
+		impl.aU,
+		impl.bb,
+		impl.a8,
 		function() { return function() {} }
 	);
 });
@@ -2719,9 +2719,9 @@ var _VirtualDom_mapEventTuple = F2(function(func, tuple)
 var _VirtualDom_mapEventRecord = F2(function(func, record)
 {
 	return {
-		Q: func(record.Q),
-		W: record.W,
-		T: record.T
+		S: func(record.S),
+		Y: record.Y,
+		V: record.V
 	}
 });
 
@@ -2989,11 +2989,11 @@ function _VirtualDom_makeCallback(eventNode, initialHandler)
 		// 3 = Custom
 
 		var value = result.a;
-		var message = !tag ? value : tag < 3 ? value.a : value.Q;
-		var stopPropagation = tag == 1 ? value.b : tag == 3 && value.W;
+		var message = !tag ? value : tag < 3 ? value.a : value.S;
+		var stopPropagation = tag == 1 ? value.b : tag == 3 && value.Y;
 		var currentEventNode = (
 			stopPropagation && event.stopPropagation(),
-			(tag == 2 ? value.b : tag == 3 && value.T) && event.preventDefault(),
+			(tag == 2 ? value.b : tag == 3 && value.V) && event.preventDefault(),
 			eventNode
 		);
 		var tagger;
@@ -3943,11 +3943,11 @@ var _Browser_element = _Debugger_element || F4(function(impl, flagDecoder, debug
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aS,
-		impl.a9,
-		impl.a6,
+		impl.aU,
+		impl.bb,
+		impl.a8,
 		function(sendToApp, initialModel) {
-			var view = impl.ba;
+			var view = impl.bc;
 			/**/
 			var domNode = args['node'];
 			//*/
@@ -3979,12 +3979,12 @@ var _Browser_document = _Debugger_document || F4(function(impl, flagDecoder, deb
 	return _Platform_initialize(
 		flagDecoder,
 		args,
-		impl.aS,
-		impl.a9,
-		impl.a6,
+		impl.aU,
+		impl.bb,
+		impl.a8,
 		function(sendToApp, initialModel) {
-			var divertHrefToApp = impl.U && impl.U(sendToApp)
-			var view = impl.ba;
+			var divertHrefToApp = impl.W && impl.W(sendToApp)
+			var view = impl.bc;
 			var title = _VirtualDom_doc.title;
 			var bodyNode = _VirtualDom_doc.body;
 			var currNode = _VirtualDom_virtualize(bodyNode);
@@ -3992,12 +3992,12 @@ var _Browser_document = _Debugger_document || F4(function(impl, flagDecoder, deb
 			{
 				_VirtualDom_divertHrefToApp = divertHrefToApp;
 				var doc = view(model);
-				var nextNode = _VirtualDom_node('body')(_List_Nil)(doc.O);
+				var nextNode = _VirtualDom_node('body')(_List_Nil)(doc.N);
 				var patches = _VirtualDom_diff(currNode, nextNode);
 				bodyNode = _VirtualDom_applyPatches(bodyNode, currNode, patches, sendToApp);
 				currNode = nextNode;
 				_VirtualDom_divertHrefToApp = 0;
-				(title !== doc.a8) && (_VirtualDom_doc.title = title = doc.a8);
+				(title !== doc.ba) && (_VirtualDom_doc.title = title = doc.ba);
 			});
 		}
 	);
@@ -4053,12 +4053,12 @@ function _Browser_makeAnimator(model, draw)
 
 function _Browser_application(impl)
 {
-	var onUrlChange = impl.aV;
-	var onUrlRequest = impl.aW;
+	var onUrlChange = impl.aX;
+	var onUrlRequest = impl.aY;
 	var key = function() { key.a(onUrlChange(_Browser_getUrl())); };
 
 	return _Browser_document({
-		U: function(sendToApp)
+		W: function(sendToApp)
 		{
 			key.a = sendToApp;
 			_Browser_window.addEventListener('popstate', key);
@@ -4074,9 +4074,9 @@ function _Browser_application(impl)
 					var next = $elm$url$Url$fromString(href).a;
 					sendToApp(onUrlRequest(
 						(next
-							&& curr.an === next.an
-							&& curr.af === next.af
-							&& curr.ak.a === next.ak.a
+							&& curr.ap === next.ap
+							&& curr.ah === next.ah
+							&& curr.am.a === next.am.a
 						)
 							? $elm$browser$Browser$Internal(next)
 							: $elm$browser$Browser$External(href)
@@ -4084,13 +4084,13 @@ function _Browser_application(impl)
 				}
 			});
 		},
-		aS: function(flags)
+		aU: function(flags)
 		{
-			return A3(impl.aS, flags, _Browser_getUrl(), key);
+			return A3(impl.aU, flags, _Browser_getUrl(), key);
 		},
-		ba: impl.ba,
-		a9: impl.a9,
-		a6: impl.a6
+		bc: impl.bc,
+		bb: impl.bb,
+		a8: impl.a8
 	});
 }
 
@@ -4156,17 +4156,17 @@ var _Browser_decodeEvent = F2(function(decoder, event)
 function _Browser_visibilityInfo()
 {
 	return (typeof _VirtualDom_doc.hidden !== 'undefined')
-		? { aQ: 'hidden', aJ: 'visibilitychange' }
+		? { aS: 'hidden', aL: 'visibilitychange' }
 		:
 	(typeof _VirtualDom_doc.mozHidden !== 'undefined')
-		? { aQ: 'mozHidden', aJ: 'mozvisibilitychange' }
+		? { aS: 'mozHidden', aL: 'mozvisibilitychange' }
 		:
 	(typeof _VirtualDom_doc.msHidden !== 'undefined')
-		? { aQ: 'msHidden', aJ: 'msvisibilitychange' }
+		? { aS: 'msHidden', aL: 'msvisibilitychange' }
 		:
 	(typeof _VirtualDom_doc.webkitHidden !== 'undefined')
-		? { aQ: 'webkitHidden', aJ: 'webkitvisibilitychange' }
-		: { aQ: 'hidden', aJ: 'visibilitychange' };
+		? { aS: 'webkitHidden', aL: 'webkitvisibilitychange' }
+		: { aS: 'hidden', aL: 'visibilitychange' };
 }
 
 
@@ -4247,12 +4247,12 @@ var _Browser_call = F2(function(functionName, id)
 function _Browser_getViewport()
 {
 	return {
-		at: _Browser_getScene(),
-		ay: {
-			aA: _Browser_window.pageXOffset,
-			aB: _Browser_window.pageYOffset,
-			az: _Browser_doc.documentElement.clientWidth,
-			ae: _Browser_doc.documentElement.clientHeight
+		av: _Browser_getScene(),
+		aA: {
+			aC: _Browser_window.pageXOffset,
+			aD: _Browser_window.pageYOffset,
+			aB: _Browser_doc.documentElement.clientWidth,
+			ag: _Browser_doc.documentElement.clientHeight
 		}
 	};
 }
@@ -4262,8 +4262,8 @@ function _Browser_getScene()
 	var body = _Browser_doc.body;
 	var elem = _Browser_doc.documentElement;
 	return {
-		az: Math.max(body.scrollWidth, body.offsetWidth, elem.scrollWidth, elem.offsetWidth, elem.clientWidth),
-		ae: Math.max(body.scrollHeight, body.offsetHeight, elem.scrollHeight, elem.offsetHeight, elem.clientHeight)
+		aB: Math.max(body.scrollWidth, body.offsetWidth, elem.scrollWidth, elem.offsetWidth, elem.clientWidth),
+		ag: Math.max(body.scrollHeight, body.offsetHeight, elem.scrollHeight, elem.offsetHeight, elem.clientHeight)
 	};
 }
 
@@ -4286,15 +4286,15 @@ function _Browser_getViewportOf(id)
 	return _Browser_withNode(id, function(node)
 	{
 		return {
-			at: {
-				az: node.scrollWidth,
-				ae: node.scrollHeight
+			av: {
+				aB: node.scrollWidth,
+				ag: node.scrollHeight
 			},
-			ay: {
-				aA: node.scrollLeft,
-				aB: node.scrollTop,
-				az: node.clientWidth,
-				ae: node.clientHeight
+			aA: {
+				aC: node.scrollLeft,
+				aD: node.scrollTop,
+				aB: node.clientWidth,
+				ag: node.clientHeight
 			}
 		};
 	});
@@ -4324,18 +4324,18 @@ function _Browser_getElement(id)
 		var x = _Browser_window.pageXOffset;
 		var y = _Browser_window.pageYOffset;
 		return {
-			at: _Browser_getScene(),
-			ay: {
-				aA: x,
-				aB: y,
-				az: _Browser_doc.documentElement.clientWidth,
-				ae: _Browser_doc.documentElement.clientHeight
+			av: _Browser_getScene(),
+			aA: {
+				aC: x,
+				aD: y,
+				aB: _Browser_doc.documentElement.clientWidth,
+				ag: _Browser_doc.documentElement.clientHeight
 			},
-			aM: {
-				aA: x + rect.left,
-				aB: y + rect.top,
-				az: rect.width,
-				ae: rect.height
+			aO: {
+				aC: x + rect.left,
+				aD: y + rect.top,
+				aB: rect.width,
+				ag: rect.height
 			}
 		};
 	});
@@ -4380,25 +4380,25 @@ var _Http_toTask = F3(function(router, toTask, request)
 	return _Scheduler_binding(function(callback)
 	{
 		function done(response) {
-			callback(toTask(request.z.a(response)));
+			callback(toTask(request.t.a(response)));
 		}
 
 		var xhr = new XMLHttpRequest();
 		xhr.addEventListener('error', function() { done($elm$http$Http$NetworkError_); });
 		xhr.addEventListener('timeout', function() { done($elm$http$Http$Timeout_); });
-		xhr.addEventListener('load', function() { done(_Http_toResponse(request.z.b, xhr)); });
-		$elm$core$Maybe$isJust(request.ax) && _Http_track(router, xhr, request.ax.a);
+		xhr.addEventListener('load', function() { done(_Http_toResponse(request.t.b, xhr)); });
+		$elm$core$Maybe$isJust(request.az) && _Http_track(router, xhr, request.az.a);
 
 		try {
-			xhr.open(request.aT, request.D, true);
+			xhr.open(request.aV, request.y, true);
 		} catch (e) {
-			return done($elm$http$Http$BadUrl_(request.D));
+			return done($elm$http$Http$BadUrl_(request.y));
 		}
 
 		_Http_configureRequest(xhr, request);
 
-		request.O.a && xhr.setRequestHeader('Content-Type', request.O.a);
-		xhr.send(request.O.b);
+		request.N.a && xhr.setRequestHeader('Content-Type', request.N.a);
+		xhr.send(request.N.b);
 
 		return function() { xhr.c = true; xhr.abort(); };
 	});
@@ -4409,13 +4409,13 @@ var _Http_toTask = F3(function(router, toTask, request)
 
 function _Http_configureRequest(xhr, request)
 {
-	for (var headers = request.ad; headers.b; headers = headers.b) // WHILE_CONS
+	for (var headers = request.af; headers.b; headers = headers.b) // WHILE_CONS
 	{
 		xhr.setRequestHeader(headers.a.a, headers.a.b);
 	}
-	xhr.timeout = request.a7.a || 0;
-	xhr.responseType = request.z.d;
-	xhr.withCredentials = request.aE;
+	xhr.timeout = request.a9.a || 0;
+	xhr.responseType = request.t.d;
+	xhr.withCredentials = request.aG;
 }
 
 
@@ -4436,10 +4436,10 @@ function _Http_toResponse(toBody, xhr)
 function _Http_toMetadata(xhr)
 {
 	return {
-		D: xhr.responseURL,
-		a4: xhr.status,
-		a5: xhr.statusText,
-		ad: _Http_parseHeaders(xhr.getAllResponseHeaders())
+		y: xhr.responseURL,
+		a6: xhr.status,
+		a7: xhr.statusText,
+		af: _Http_parseHeaders(xhr.getAllResponseHeaders())
 	};
 }
 
@@ -4534,15 +4534,15 @@ function _Http_track(router, xhr, tracker)
 	xhr.upload.addEventListener('progress', function(event) {
 		if (xhr.c) { return; }
 		_Scheduler_rawSpawn(A2($elm$core$Platform$sendToSelf, router, _Utils_Tuple2(tracker, $elm$http$Http$Sending({
-			a2: event.loaded,
-			au: event.total
+			a4: event.loaded,
+			aw: event.total
 		}))));
 	});
 	xhr.addEventListener('progress', function(event) {
 		if (xhr.c) { return; }
 		_Scheduler_rawSpawn(A2($elm$core$Platform$sendToSelf, router, _Utils_Tuple2(tracker, $elm$http$Http$Receiving({
-			a0: event.loaded,
-			au: event.lengthComputable ? $elm$core$Maybe$Just(event.total) : $elm$core$Maybe$Nothing
+			a2: event.loaded,
+			aw: event.lengthComputable ? $elm$core$Maybe$Just(event.total) : $elm$core$Maybe$Nothing
 		}))));
 	});
 }
@@ -4968,7 +4968,7 @@ var $elm$core$Array$treeFromBuilder = F2(
 	});
 var $elm$core$Array$builderToArray = F2(
 	function (reverseNodeList, builder) {
-		if (!builder.a) {
+		if (!builder.b) {
 			return A4(
 				$elm$core$Array$Array_elm_builtin,
 				$elm$core$Elm$JsArray$length(builder.c),
@@ -4976,11 +4976,11 @@ var $elm$core$Array$builderToArray = F2(
 				$elm$core$Elm$JsArray$empty,
 				builder.c);
 		} else {
-			var treeLen = builder.a * $elm$core$Array$branchFactor;
+			var treeLen = builder.b * $elm$core$Array$branchFactor;
 			var depth = $elm$core$Basics$floor(
 				A2($elm$core$Basics$logBase, $elm$core$Array$branchFactor, treeLen - 1));
 			var correctNodeList = reverseNodeList ? $elm$core$List$reverse(builder.d) : builder.d;
-			var tree = A2($elm$core$Array$treeFromBuilder, correctNodeList, builder.a);
+			var tree = A2($elm$core$Array$treeFromBuilder, correctNodeList, builder.b);
 			return A4(
 				$elm$core$Array$Array_elm_builtin,
 				$elm$core$Elm$JsArray$length(builder.c) + treeLen,
@@ -4999,7 +4999,7 @@ var $elm$core$Array$initializeHelp = F5(
 				return A2(
 					$elm$core$Array$builderToArray,
 					false,
-					{d: nodeList, a: (len / $elm$core$Array$branchFactor) | 0, c: tail});
+					{d: nodeList, b: (len / $elm$core$Array$branchFactor) | 0, c: tail});
 			} else {
 				var leaf = $elm$core$Array$Leaf(
 					A3($elm$core$Elm$JsArray$initialize, $elm$core$Array$branchFactor, fromIndex, fn));
@@ -5066,7 +5066,7 @@ var $elm$url$Url$Http = 0;
 var $elm$url$Url$Https = 1;
 var $elm$url$Url$Url = F6(
 	function (protocol, host, port_, path, query, fragment) {
-		return {ac: fragment, af: host, aZ: path, ak: port_, an: protocol, ao: query};
+		return {ae: fragment, ah: host, a$: path, am: port_, ap: protocol, aq: query};
 	});
 var $elm$core$String$contains = _String_contains;
 var $elm$core$String$length = _String_length;
@@ -5351,7 +5351,7 @@ var $elm$core$Set$Set_elm_builtin = $elm$core$Basics$identity;
 var $elm$core$Dict$RBEmpty_elm_builtin = {$: -2};
 var $elm$core$Dict$empty = $elm$core$Dict$RBEmpty_elm_builtin;
 var $elm$core$Set$empty = $elm$core$Dict$empty;
-var $author$project$View$initModel = {b: 1, P: $elm$core$Maybe$Nothing, _: $elm$core$Maybe$Nothing, f: $elm$core$Maybe$Nothing, Q: 'Update Home Assistant config', r: $author$project$View$Loading, A: false, N: $elm$core$Maybe$Nothing, B: $elm$core$Maybe$Nothing, H: $elm$core$Maybe$Nothing, v: $elm$core$Maybe$Nothing, h: $elm$core$Set$empty, I: $author$project$View$Loading};
+var $author$project$View$initModel = {a: 1, P: $elm$core$Maybe$Nothing, Q: $elm$core$Maybe$Nothing, R: $elm$core$Maybe$Nothing, ab: $elm$core$Maybe$Nothing, f: $elm$core$Maybe$Nothing, S: 'Update Home Assistant config', r: $author$project$View$Loading, B: false, O: $elm$core$Maybe$Nothing, C: $elm$core$Maybe$Nothing, H: $elm$core$Maybe$Nothing, w: $elm$core$Maybe$Nothing, h: $elm$core$Set$empty, I: $author$project$View$Loading};
 var $author$project$View$PreviewLoaded = function (a) {
 	return {$: 1, a: a};
 };
@@ -5949,7 +5949,7 @@ var $elm$http$Http$resolve = F2(
 			case 3:
 				var metadata = response.a;
 				return $elm$core$Result$Err(
-					$elm$http$Http$BadStatus(metadata.a4));
+					$elm$http$Http$BadStatus(metadata.a6));
 			default:
 				var body = response.b;
 				return A2(
@@ -5977,7 +5977,7 @@ var $elm$http$Http$Request = function (a) {
 };
 var $elm$http$Http$State = F2(
 	function (reqs, subs) {
-		return {aq: reqs, av: subs};
+		return {as: reqs, ax: subs};
 	});
 var $elm$http$Http$init = $elm$core$Task$succeed(
 	A2($elm$http$Http$State, $elm$core$Dict$empty, _List_Nil));
@@ -6021,7 +6021,7 @@ var $elm$http$Http$updateReqs = F3(
 					return A2(
 						$elm$core$Task$andThen,
 						function (pid) {
-							var _v4 = req.ax;
+							var _v4 = req.az;
 							if (_v4.$ === 1) {
 								return A3($elm$http$Http$updateReqs, router, otherCmds, reqs);
 							} else {
@@ -6051,7 +6051,7 @@ var $elm$http$Http$onEffects = F4(
 				return $elm$core$Task$succeed(
 					A2($elm$http$Http$State, reqs, subs));
 			},
-			A3($elm$http$Http$updateReqs, router, cmds, state.aq));
+			A3($elm$http$Http$updateReqs, router, cmds, state.as));
 	});
 var $elm$core$List$maybeCons = F3(
 	function (f, mx, xs) {
@@ -6094,7 +6094,7 @@ var $elm$http$Http$onSelfMsg = F3(
 				A2(
 					$elm$core$List$filterMap,
 					A3($elm$http$Http$maybeSend, router, tracker, progress),
-					state.av)));
+					state.ax)));
 	});
 var $elm$http$Http$Cancel = function (a) {
 	return {$: 0, a: a};
@@ -6108,14 +6108,14 @@ var $elm$http$Http$cmdMap = F2(
 			var r = cmd.a;
 			return $elm$http$Http$Request(
 				{
-					aE: r.aE,
-					O: r.O,
-					z: A2(_Http_mapExpect, func, r.z),
-					ad: r.ad,
-					aT: r.aT,
-					a7: r.a7,
-					ax: r.ax,
-					D: r.D
+					aG: r.aG,
+					N: r.N,
+					t: A2(_Http_mapExpect, func, r.t),
+					af: r.af,
+					aV: r.aV,
+					a9: r.a9,
+					az: r.az,
+					y: r.y
 				});
 		}
 	});
@@ -6138,11 +6138,11 @@ var $elm$http$Http$subscription = _Platform_leaf('Http');
 var $elm$http$Http$request = function (r) {
 	return $elm$http$Http$command(
 		$elm$http$Http$Request(
-			{aE: false, O: r.O, z: r.z, ad: r.ad, aT: r.aT, a7: r.a7, ax: r.ax, D: r.D}));
+			{aG: false, N: r.N, t: r.t, af: r.af, aV: r.aV, a9: r.a9, az: r.az, y: r.y}));
 };
 var $elm$http$Http$get = function (r) {
 	return $elm$http$Http$request(
-		{O: $elm$http$Http$emptyBody, z: r.z, ad: _List_Nil, aT: 'GET', a7: $elm$core$Maybe$Nothing, ax: $elm$core$Maybe$Nothing, D: r.D});
+		{N: $elm$http$Http$emptyBody, t: r.t, af: _List_Nil, aV: 'GET', a9: $elm$core$Maybe$Nothing, az: $elm$core$Maybe$Nothing, y: r.y});
 };
 var $author$project$Types$PreviewBlocked = function (a) {
 	return {$: 1, a: a};
@@ -6155,14 +6155,14 @@ var $elm$json$Json$Decode$fail = _Json_fail;
 var $elm$json$Json$Decode$field = _Json_decodeField;
 var $author$project$Types$PreviewReadyData = F5(
 	function (branch, ahead, behind, files, previewId) {
-		return {aD: ahead, aH: behind, aI: branch, aO: files, a_: previewId};
+		return {aF: ahead, aJ: behind, aK: branch, aQ: files, a0: previewId};
 	});
 var $elm$json$Json$Decode$int = _Json_decodeInt;
 var $elm$json$Json$Decode$list = _Json_decodeList;
 var $elm$json$Json$Decode$map5 = _Json_map5;
 var $author$project$Types$PublishFile = F2(
 	function (status, path) {
-		return {aZ: path, I: status};
+		return {a$: path, I: status};
 	});
 var $elm$json$Json$Decode$string = _Json_decodeString;
 var $author$project$Api$publishFileDecoder = A3(
@@ -6200,13 +6200,13 @@ var $author$project$Api$publishPreviewDecoder = A2(
 var $author$project$Api$preview = function (toMsg) {
 	return $elm$http$Http$get(
 		{
-			z: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$publishPreviewDecoder),
-			D: 'publish/preview'
+			t: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$publishPreviewDecoder),
+			y: 'publish/preview'
 		});
 };
 var $author$project$Types$StatusView = F2(
 	function (state, gate) {
-		return {aP: gate, a3: state};
+		return {aR: gate, a5: state};
 	});
 var $author$project$Types$GateBlocked = F2(
 	function (a, b) {
@@ -6255,7 +6255,7 @@ var $author$project$Types$UntrackedOnly = F2(
 	});
 var $author$project$Types$Change = F2(
 	function (status, path) {
-		return {aZ: path, I: status};
+		return {a$: path, I: status};
 	});
 var $author$project$Api$changeDecoder = A3(
 	$elm$json$Json$Decode$map2,
@@ -6364,8 +6364,8 @@ var $author$project$Api$statusViewDecoder = A3(
 var $author$project$Api$status = function (toMsg) {
 	return $elm$http$Http$get(
 		{
-			z: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$statusViewDecoder),
-			D: 'status'
+			t: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$statusViewDecoder),
+			y: 'status'
 		});
 };
 var $author$project$Main$refreshCommands = $elm$core$Platform$Cmd$batch(
@@ -6379,9 +6379,13 @@ var $author$project$Main$init = function (_v0) {
 };
 var $elm$core$Platform$Sub$batch = _Platform_batch;
 var $elm$core$Platform$Sub$none = $elm$core$Platform$Sub$batch(_List_Nil);
-var $author$project$View$BusyDeploy = 2;
-var $author$project$View$BusyPublish = 3;
-var $author$project$View$BusyPush = 4;
+var $author$project$View$BusyCheck = 2;
+var $author$project$View$BusyDeploy = 3;
+var $author$project$View$BusyPublish = 4;
+var $author$project$View$BusyPush = 5;
+var $author$project$View$CheckFinished = function (a) {
+	return {$: 18, a: a};
+};
 var $author$project$View$DeployFinished = function (a) {
 	return {$: 12, a: a};
 };
@@ -6424,8 +6428,40 @@ var $elm$core$Set$isEmpty = function (_v0) {
 var $elm$core$Basics$not = _Basics_not;
 var $elm$core$String$trim = _String_trim;
 var $author$project$Main$canPublish = function (model) {
-	return (!model.b) && ((!model.A) && ((!$elm$core$Set$isEmpty(model.h)) && (!$elm$core$String$isEmpty(
-		$elm$core$String$trim(model.Q)))));
+	return (!model.a) && ((!model.B) && ((!$elm$core$Set$isEmpty(model.h)) && (!$elm$core$String$isEmpty(
+		$elm$core$String$trim(model.S)))));
+};
+var $author$project$Types$CoreCheckFailed = function (a) {
+	return {$: 1, a: a};
+};
+var $author$project$Types$CoreCheckPassed = {$: 0};
+var $author$project$Api$coreCheckDecoder = A2(
+	$elm$json$Json$Decode$andThen,
+	function (kind) {
+		switch (kind) {
+			case 'core-check-passed':
+				return $elm$json$Json$Decode$succeed($author$project$Types$CoreCheckPassed);
+			case 'core-check-failed':
+				return A2(
+					$elm$json$Json$Decode$map,
+					$author$project$Types$CoreCheckFailed,
+					A2($elm$json$Json$Decode$field, 'reason', $elm$json$Json$Decode$string));
+			default:
+				return $elm$json$Json$Decode$fail('unknown core check result: ' + kind);
+		}
+	},
+	A2($elm$json$Json$Decode$field, 'kind', $elm$json$Json$Decode$string));
+var $elm$http$Http$post = function (r) {
+	return $elm$http$Http$request(
+		{N: r.N, t: r.t, af: _List_Nil, aV: 'POST', a9: $elm$core$Maybe$Nothing, az: $elm$core$Maybe$Nothing, y: r.y});
+};
+var $author$project$Api$checkCore = function (toMsg) {
+	return $elm$http$Http$post(
+		{
+			N: $elm$http$Http$emptyBody,
+			t: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$coreCheckDecoder),
+			y: 'core/check'
+		});
 };
 var $author$project$Types$BlockedAfterStop = F4(
 	function (a, b, c, d) {
@@ -6488,7 +6524,7 @@ var $author$project$Api$deployOutcomeDecoder = A2(
 					F2(
 						function (output, backup) {
 							return $author$project$Types$DeploySucceeded(
-								{aG: backup, aY: output});
+								{aI: backup, a_: output});
 						}),
 					A2($elm$json$Json$Decode$field, 'output', $elm$json$Json$Decode$string),
 					A2($elm$json$Json$Decode$field, 'backup', $elm$json$Json$Decode$string));
@@ -6549,16 +6585,12 @@ var $author$project$Api$deployOutcomeDecoder = A2(
 		}
 	},
 	A2($elm$json$Json$Decode$field, 'kind', $elm$json$Json$Decode$string));
-var $elm$http$Http$post = function (r) {
-	return $elm$http$Http$request(
-		{O: r.O, z: r.z, ad: _List_Nil, aT: 'POST', a7: $elm$core$Maybe$Nothing, ax: $elm$core$Maybe$Nothing, D: r.D});
-};
 var $author$project$Api$deploy = function (toMsg) {
 	return $elm$http$Http$post(
 		{
-			O: $elm$http$Http$emptyBody,
-			z: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$deployOutcomeDecoder),
-			D: 'deploy'
+			N: $elm$http$Http$emptyBody,
+			t: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$deployOutcomeDecoder),
+			y: 'deploy'
 		});
 };
 var $elm$url$Url$percentEncode = _Url_percentEncode;
@@ -6598,8 +6630,8 @@ var $author$project$Api$diff = F2(
 	function (path, toMsg) {
 		return $elm$http$Http$get(
 			{
-				z: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$publishDiffDecoder),
-				D: 'publish/diff?path=' + $elm$url$Url$percentEncode(path)
+				t: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$publishDiffDecoder),
+				y: 'publish/diff?path=' + $elm$url$Url$percentEncode(path)
 			});
 	});
 var $author$project$Main$errorToString = function (err) {
@@ -6727,7 +6759,7 @@ var $author$project$Api$publishOutcomeDecoder = A2(
 					F3(
 						function (branch, commit, pushed) {
 							return $author$project$Types$PublishSucceeded(
-								{aI: branch, aK: commit, a$: pushed});
+								{aK: branch, aM: commit, a1: pushed});
 						}),
 					A2($elm$json$Json$Decode$field, 'branch', $elm$json$Json$Decode$string),
 					A2($elm$json$Json$Decode$field, 'commit', $elm$json$Json$Decode$string),
@@ -6742,7 +6774,7 @@ var $author$project$Api$publish = F4(
 	function (paths, message, previewId, toMsg) {
 		return $elm$http$Http$post(
 			{
-				O: $elm$http$Http$jsonBody(
+				N: $elm$http$Http$jsonBody(
 					$elm$json$Json$Encode$object(
 						_List_fromArray(
 							[
@@ -6756,15 +6788,15 @@ var $author$project$Api$publish = F4(
 								'preview_id',
 								$elm$json$Json$Encode$string(previewId))
 							]))),
-				z: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$publishOutcomeDecoder),
-				D: 'publish'
+				t: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$publishOutcomeDecoder),
+				y: 'publish'
 			});
 	});
 var $author$project$Main$refreshAfterMutation = function (model) {
 	return _Utils_Tuple2(
 		_Utils_update(
 			model,
-			{f: $elm$core$Maybe$Nothing, r: $author$project$View$Loading, A: false, h: $elm$core$Set$empty, I: $author$project$View$Loading}),
+			{f: $elm$core$Maybe$Nothing, r: $author$project$View$Loading, B: false, h: $elm$core$Set$empty, I: $author$project$View$Loading}),
 		$author$project$Main$refreshCommands);
 };
 var $author$project$Main$publishFinished = F2(
@@ -6772,15 +6804,15 @@ var $author$project$Main$publishFinished = F2(
 		var updated = _Utils_update(
 			model,
 			{
-				b: 0,
-				B: $elm$core$Maybe$Just(outcome)
+				a: 0,
+				C: $elm$core$Maybe$Just(outcome)
 			});
 		switch (outcome.$) {
 			case 2:
 				return _Utils_Tuple2(
 					_Utils_update(
 						updated,
-						{A: true}),
+						{B: true}),
 					$elm$core$Platform$Cmd$none);
 			case 7:
 				return $author$project$Main$refreshAfterMutation(
@@ -6859,9 +6891,9 @@ var $author$project$Api$pushOutcomeDecoder = A2(
 var $author$project$Api$push = function (toMsg) {
 	return $elm$http$Http$post(
 		{
-			O: $elm$http$Http$emptyBody,
-			z: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$pushOutcomeDecoder),
-			D: 'publish/push'
+			N: $elm$http$Http$emptyBody,
+			t: A2($elm$http$Http$expectJson, toMsg, $author$project$Api$pushOutcomeDecoder),
+			y: 'publish/push'
 		});
 };
 var $elm$core$Set$remove = F2(
@@ -6877,7 +6909,7 @@ var $author$project$Main$isLoading = function (loadable) {
 	}
 };
 var $author$project$Main$settleBusy = function (model) {
-	return ((model.b === 1) && ((!$author$project$Main$isLoading(model.I)) && (!$author$project$Main$isLoading(model.r)))) ? 0 : model.b;
+	return ((model.a === 1) && ((!$author$project$Main$isLoading(model.I)) && (!$author$project$Main$isLoading(model.r)))) ? 0 : model.a;
 };
 var $author$project$Main$update = F2(
 	function (msg, model) {
@@ -6886,13 +6918,13 @@ var $author$project$Main$update = F2(
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{b: 1, P: $elm$core$Maybe$Nothing, f: $elm$core$Maybe$Nothing, r: $author$project$View$Loading, A: false, N: $elm$core$Maybe$Nothing, B: $elm$core$Maybe$Nothing, H: $elm$core$Maybe$Nothing, v: $elm$core$Maybe$Nothing, h: $elm$core$Set$empty, I: $author$project$View$Loading}),
+						{a: 1, R: $elm$core$Maybe$Nothing, f: $elm$core$Maybe$Nothing, r: $author$project$View$Loading, B: false, O: $elm$core$Maybe$Nothing, C: $elm$core$Maybe$Nothing, H: $elm$core$Maybe$Nothing, w: $elm$core$Maybe$Nothing, h: $elm$core$Set$empty, I: $author$project$View$Loading}),
 					$author$project$Main$refreshCommands);
 			case 4:
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{b: 1, f: $elm$core$Maybe$Nothing, r: $author$project$View$Loading, A: false, N: $elm$core$Maybe$Nothing, B: $elm$core$Maybe$Nothing, H: $elm$core$Maybe$Nothing, v: $elm$core$Maybe$Nothing, h: $elm$core$Set$empty}),
+						{a: 1, f: $elm$core$Maybe$Nothing, r: $author$project$View$Loading, B: false, O: $elm$core$Maybe$Nothing, C: $elm$core$Maybe$Nothing, H: $elm$core$Maybe$Nothing, w: $elm$core$Maybe$Nothing, h: $elm$core$Set$empty}),
 					$author$project$Api$preview($author$project$View$PreviewLoaded));
 			case 0:
 				var result = msg.a;
@@ -6918,7 +6950,7 @@ var $author$project$Main$update = F2(
 					_Utils_update(
 						updated,
 						{
-							b: $author$project$Main$settleBusy(updated)
+							a: $author$project$Main$settleBusy(updated)
 						}),
 					$elm$core$Platform$Cmd$none);
 			case 1:
@@ -6931,7 +6963,7 @@ var $author$project$Main$update = F2(
 							{
 								f: $elm$core$Maybe$Nothing,
 								r: $author$project$View$Loaded(previewValue),
-								A: false,
+								B: false,
 								h: $elm$core$Set$empty
 							});
 					} else {
@@ -6948,7 +6980,7 @@ var $author$project$Main$update = F2(
 					_Utils_update(
 						updated,
 						{
-							b: $author$project$Main$settleBusy(updated)
+							a: $author$project$Main$settleBusy(updated)
 						}),
 					$elm$core$Platform$Cmd$none);
 			case 2:
@@ -7014,9 +7046,9 @@ var $author$project$Main$update = F2(
 									A2(
 										$elm$core$List$map,
 										function ($) {
-											return $.aZ;
+											return $.a$;
 										},
-										data.aO))
+										data.aQ))
 							}),
 						$elm$core$Platform$Cmd$none);
 				} else {
@@ -7033,13 +7065,13 @@ var $author$project$Main$update = F2(
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{Q: message}),
+						{S: message}),
 					$elm$core$Platform$Cmd$none);
 			case 11:
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{b: 2, P: $elm$core$Maybe$Nothing, _: $elm$core$Maybe$Nothing}),
+						{a: 3, R: $elm$core$Maybe$Nothing, ab: $elm$core$Maybe$Nothing}),
 					$author$project$Api$deploy($author$project$View$DeployFinished));
 			case 12:
 				var result = msg.a;
@@ -7049,8 +7081,10 @@ var $author$project$Main$update = F2(
 						_Utils_update(
 							model,
 							{
-								b: 0,
-								_: $elm$core$Maybe$Just(outcome)
+								a: 0,
+								P: $elm$core$Maybe$Nothing,
+								Q: $elm$core$Maybe$Nothing,
+								ab: $elm$core$Maybe$Just(outcome)
 							}));
 				} else {
 					var err = result.a;
@@ -7058,8 +7092,8 @@ var $author$project$Main$update = F2(
 						_Utils_update(
 							model,
 							{
-								b: 0,
-								P: $elm$core$Maybe$Just(
+								a: 0,
+								R: $elm$core$Maybe$Just(
 									$author$project$Main$errorToString(err))
 							}),
 						$elm$core$Platform$Cmd$none);
@@ -7071,12 +7105,12 @@ var $author$project$Main$update = F2(
 					return $author$project$Main$canPublish(model) ? _Utils_Tuple2(
 						_Utils_update(
 							model,
-							{b: 3, N: $elm$core$Maybe$Nothing, B: $elm$core$Maybe$Nothing, H: $elm$core$Maybe$Nothing, v: $elm$core$Maybe$Nothing}),
+							{a: 4, O: $elm$core$Maybe$Nothing, C: $elm$core$Maybe$Nothing, H: $elm$core$Maybe$Nothing, w: $elm$core$Maybe$Nothing}),
 						A4(
 							$author$project$Api$publish,
 							$elm$core$Set$toList(model.h),
-							$elm$core$String$trim(model.Q),
-							data.a_,
+							$elm$core$String$trim(model.S),
+							data.a0,
 							$author$project$View$PublishFinished)) : _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
 				} else {
 					return _Utils_Tuple2(model, $elm$core$Platform$Cmd$none);
@@ -7092,8 +7126,8 @@ var $author$project$Main$update = F2(
 						_Utils_update(
 							model,
 							{
-								b: 0,
-								N: $elm$core$Maybe$Just(
+								a: 0,
+								O: $elm$core$Maybe$Just(
 									$author$project$Main$errorToString(err))
 							}),
 						$elm$core$Platform$Cmd$none);
@@ -7102,9 +7136,9 @@ var $author$project$Main$update = F2(
 				return _Utils_Tuple2(
 					_Utils_update(
 						model,
-						{b: 4, H: $elm$core$Maybe$Nothing, v: $elm$core$Maybe$Nothing}),
+						{a: 5, H: $elm$core$Maybe$Nothing, w: $elm$core$Maybe$Nothing}),
 					$author$project$Api$push($author$project$View$PushFinished));
-			default:
+			case 16:
 				var result = msg.a;
 				if (!result.$) {
 					var outcome = result.a;
@@ -7114,26 +7148,26 @@ var $author$project$Main$update = F2(
 								_Utils_update(
 									model,
 									{
-										b: 0,
-										B: $elm$core$Maybe$Nothing,
-										v: $elm$core$Maybe$Just(outcome)
+										a: 0,
+										C: $elm$core$Maybe$Nothing,
+										w: $elm$core$Maybe$Just(outcome)
 									}));
 						case 3:
 							return $author$project$Main$refreshAfterMutation(
 								_Utils_update(
 									model,
 									{
-										b: 0,
-										B: $elm$core$Maybe$Nothing,
-										v: $elm$core$Maybe$Just(outcome)
+										a: 0,
+										C: $elm$core$Maybe$Nothing,
+										w: $elm$core$Maybe$Just(outcome)
 									}));
 						default:
 							return $author$project$Main$refreshAfterMutation(
 								_Utils_update(
 									model,
 									{
-										b: 0,
-										v: $elm$core$Maybe$Just(outcome)
+										a: 0,
+										w: $elm$core$Maybe$Just(outcome)
 									}));
 					}
 				} else {
@@ -7142,14 +7176,47 @@ var $author$project$Main$update = F2(
 						_Utils_update(
 							model,
 							{
-								b: 0,
+								a: 0,
 								H: $elm$core$Maybe$Just(
+									$author$project$Main$errorToString(err))
+							}),
+						$elm$core$Platform$Cmd$none);
+				}
+			case 17:
+				return _Utils_Tuple2(
+					_Utils_update(
+						model,
+						{a: 2, P: $elm$core$Maybe$Nothing, Q: $elm$core$Maybe$Nothing}),
+					$author$project$Api$checkCore($author$project$View$CheckFinished));
+			default:
+				var result = msg.a;
+				if (!result.$) {
+					var outcome = result.a;
+					return _Utils_Tuple2(
+						_Utils_update(
+							model,
+							{
+								a: 0,
+								Q: $elm$core$Maybe$Just(outcome)
+							}),
+						$elm$core$Platform$Cmd$none);
+				} else {
+					var err = result.a;
+					return _Utils_Tuple2(
+						_Utils_update(
+							model,
+							{
+								a: 0,
+								P: $elm$core$Maybe$Just(
 									$author$project$Main$errorToString(err))
 							}),
 						$elm$core$Platform$Cmd$none);
 				}
 		}
 	});
+var $author$project$View$CheckClicked = {$: 17};
+var $elm$html$Html$button = _VirtualDom_node('button');
+var $elm$html$Html$div = _VirtualDom_node('div');
 var $elm$html$Html$Attributes$stringProperty = F2(
 	function (key, string) {
 		return A2(
@@ -7158,15 +7225,173 @@ var $elm$html$Html$Attributes$stringProperty = F2(
 			$elm$json$Json$Encode$string(string));
 	});
 var $elm$html$Html$Attributes$class = $elm$html$Html$Attributes$stringProperty('className');
+var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
+var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
+var $author$project$View$errorBox = function (message) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('message error')
+			]),
+		_List_fromArray(
+			[
+				$elm$html$Html$text(message)
+			]));
+};
+var $elm$html$Html$pre = _VirtualDom_node('pre');
+var $author$project$View$outputBox = function (output) {
+	return $elm$core$String$isEmpty(
+		$elm$core$String$trim(output)) ? $elm$html$Html$text('') : A2(
+		$elm$html$Html$pre,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('output')
+			]),
+		_List_fromArray(
+			[
+				$elm$html$Html$text(output)
+			]));
+};
+var $author$project$View$successBox = function (message) {
+	return A2(
+		$elm$html$Html$div,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('message success')
+			]),
+		_List_fromArray(
+			[
+				$elm$html$Html$text(message)
+			]));
+};
+var $author$project$View$checkOutcomeView = function (outcome) {
+	if (!outcome.$) {
+		return $author$project$View$successBox('Configuration is valid.');
+	} else {
+		var reason = outcome.a;
+		return A2(
+			$elm$html$Html$div,
+			_List_Nil,
+			_List_fromArray(
+				[
+					$author$project$View$errorBox('Configuration check failed.'),
+					$author$project$View$outputBox(reason)
+				]));
+	}
+};
+var $elm$json$Json$Encode$bool = _Json_wrap;
+var $elm$html$Html$Attributes$boolProperty = F2(
+	function (key, bool) {
+		return A2(
+			_VirtualDom_property,
+			key,
+			$elm$json$Json$Encode$bool(bool));
+	});
+var $elm$html$Html$Attributes$disabled = $elm$html$Html$Attributes$boolProperty('disabled');
+var $elm$core$Basics$neq = _Utils_notEqual;
+var $elm$virtual_dom$VirtualDom$Normal = function (a) {
+	return {$: 0, a: a};
+};
+var $elm$virtual_dom$VirtualDom$on = _VirtualDom_on;
+var $elm$html$Html$Events$on = F2(
+	function (event, decoder) {
+		return A2(
+			$elm$virtual_dom$VirtualDom$on,
+			event,
+			$elm$virtual_dom$VirtualDom$Normal(decoder));
+	});
+var $elm$html$Html$Events$onClick = function (msg) {
+	return A2(
+		$elm$html$Html$Events$on,
+		'click',
+		$elm$json$Json$Decode$succeed(msg));
+};
+var $elm$html$Html$p = _VirtualDom_node('p');
+var $author$project$View$panelDescription = function (description) {
+	return A2(
+		$elm$html$Html$p,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('panel-description')
+			]),
+		_List_fromArray(
+			[
+				$elm$html$Html$text(description)
+			]));
+};
+var $elm$html$Html$h2 = _VirtualDom_node('h2');
+var $author$project$View$panelHeader = F2(
+	function (title, action) {
+		return A2(
+			$elm$html$Html$div,
+			_List_fromArray(
+				[
+					$elm$html$Html$Attributes$class('panel-header')
+				]),
+			_List_fromArray(
+				[
+					A2(
+					$elm$html$Html$h2,
+					_List_Nil,
+					_List_fromArray(
+						[
+							$elm$html$Html$text(title)
+						])),
+					action
+				]));
+	});
+var $elm$html$Html$section = _VirtualDom_node('section');
+var $author$project$View$checkPanel = function (model) {
+	return A2(
+		$elm$html$Html$section,
+		_List_fromArray(
+			[
+				$elm$html$Html$Attributes$class('panel')
+			]),
+		_List_fromArray(
+			[
+				A2(
+				$author$project$View$panelHeader,
+				'Check config',
+				A2(
+					$elm$html$Html$button,
+					_List_fromArray(
+						[
+							$elm$html$Html$Events$onClick($author$project$View$CheckClicked),
+							$elm$html$Html$Attributes$disabled(!(!model.a))
+						]),
+					_List_fromArray(
+						[
+							$elm$html$Html$text(
+							(model.a === 2) ? 'Checking...' : 'Run config check')
+						]))),
+				$author$project$View$panelDescription('Runs Home Assistant\'s configuration check without restarting anything.'),
+				function () {
+				var _v0 = model.P;
+				if (!_v0.$) {
+					var err = _v0.a;
+					return $author$project$View$errorBox('Config check request failed: ' + err);
+				} else {
+					var _v1 = model.Q;
+					if (_v1.$ === 1) {
+						return $elm$html$Html$text('');
+					} else {
+						var outcome = _v1.a;
+						return $author$project$View$checkOutcomeView(outcome);
+					}
+				}
+			}()
+			]));
+};
 var $author$project$View$DeployClicked = {$: 11};
-var $elm$html$Html$button = _VirtualDom_node('button');
 var $author$project$View$canDeploy = function (model) {
-	return (!model.b) && function () {
+	return (!model.a) && function () {
 		var _v0 = model.I;
 		switch (_v0.$) {
 			case 1:
 				var statusView = _v0.a;
-				var _v1 = statusView.aP;
+				var _v1 = statusView.aR;
 				if (!_v1.$) {
 					return true;
 				} else {
@@ -7245,37 +7470,7 @@ var $author$project$View$describeGitState = function (state) {
 			return 'Status failed: ' + reason;
 	}
 };
-var $elm$html$Html$div = _VirtualDom_node('div');
-var $elm$virtual_dom$VirtualDom$text = _VirtualDom_text;
-var $elm$html$Html$text = $elm$virtual_dom$VirtualDom$text;
-var $author$project$View$errorBox = function (message) {
-	return A2(
-		$elm$html$Html$div,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('message error')
-			]),
-		_List_fromArray(
-			[
-				$elm$html$Html$text(message)
-			]));
-};
 var $elm$html$Html$li = _VirtualDom_node('li');
-var $elm$html$Html$pre = _VirtualDom_node('pre');
-var $author$project$View$outputBox = function (output) {
-	return $elm$core$String$isEmpty(
-		$elm$core$String$trim(output)) ? $elm$html$Html$text('') : A2(
-		$elm$html$Html$pre,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('output')
-			]),
-		_List_fromArray(
-			[
-				$elm$html$Html$text(output)
-			]));
-};
-var $elm$html$Html$p = _VirtualDom_node('p');
 var $author$project$View$restartText = function (restart) {
 	if (!restart.$) {
 		return 'Core was restarted.';
@@ -7283,18 +7478,6 @@ var $author$project$View$restartText = function (restart) {
 		var reason = restart.a;
 		return 'Core restart failed: ' + reason;
 	}
-};
-var $author$project$View$successBox = function (message) {
-	return A2(
-		$elm$html$Html$div,
-		_List_fromArray(
-			[
-				$elm$html$Html$Attributes$class('message success')
-			]),
-		_List_fromArray(
-			[
-				$elm$html$Html$text(message)
-			]));
 };
 var $elm$html$Html$ul = _VirtualDom_node('ul');
 var $author$project$View$deployOutcomeView = function (outcome) {
@@ -7306,8 +7489,8 @@ var $author$project$View$deployOutcomeView = function (outcome) {
 				_List_Nil,
 				_List_fromArray(
 					[
-						$author$project$View$successBox('Deploy succeeded. Backup: ' + data.aG),
-						$author$project$View$outputBox(data.aY)
+						$author$project$View$successBox('Pull & restart succeeded. Backup: ' + data.aI),
+						$author$project$View$outputBox(data.a_)
 					]));
 		case 1:
 			var reason = outcome.a;
@@ -7317,7 +7500,7 @@ var $author$project$View$deployOutcomeView = function (outcome) {
 				_List_Nil,
 				_List_fromArray(
 					[
-						$author$project$View$errorBox('Deploy blocked before backup: ' + reason),
+						$author$project$View$errorBox('Pull & restart blocked before backup: ' + reason),
 						A2(
 						$elm$html$Html$p,
 						_List_Nil,
@@ -7344,7 +7527,7 @@ var $author$project$View$deployOutcomeView = function (outcome) {
 				_List_Nil,
 				_List_fromArray(
 					[
-						$author$project$View$errorBox('Deploy blocked after stop: ' + reason),
+						$author$project$View$errorBox('Pull & restart blocked after stop: ' + reason),
 						A2(
 						$elm$html$Html$p,
 						_List_Nil,
@@ -7480,54 +7663,6 @@ var $author$project$View$deployOutcomeView = function (outcome) {
 					]));
 	}
 };
-var $elm$json$Json$Encode$bool = _Json_wrap;
-var $elm$html$Html$Attributes$boolProperty = F2(
-	function (key, bool) {
-		return A2(
-			_VirtualDom_property,
-			key,
-			$elm$json$Json$Encode$bool(bool));
-	});
-var $elm$html$Html$Attributes$disabled = $elm$html$Html$Attributes$boolProperty('disabled');
-var $elm$virtual_dom$VirtualDom$Normal = function (a) {
-	return {$: 0, a: a};
-};
-var $elm$virtual_dom$VirtualDom$on = _VirtualDom_on;
-var $elm$html$Html$Events$on = F2(
-	function (event, decoder) {
-		return A2(
-			$elm$virtual_dom$VirtualDom$on,
-			event,
-			$elm$virtual_dom$VirtualDom$Normal(decoder));
-	});
-var $elm$html$Html$Events$onClick = function (msg) {
-	return A2(
-		$elm$html$Html$Events$on,
-		'click',
-		$elm$json$Json$Decode$succeed(msg));
-};
-var $elm$html$Html$h2 = _VirtualDom_node('h2');
-var $author$project$View$panelHeader = F2(
-	function (title, action) {
-		return A2(
-			$elm$html$Html$div,
-			_List_fromArray(
-				[
-					$elm$html$Html$Attributes$class('panel-header')
-				]),
-			_List_fromArray(
-				[
-					A2(
-					$elm$html$Html$h2,
-					_List_Nil,
-					_List_fromArray(
-						[
-							$elm$html$Html$text(title)
-						])),
-					action
-				]));
-	});
-var $elm$html$Html$section = _VirtualDom_node('section');
 var $author$project$View$deployPanel = function (model) {
 	return A2(
 		$elm$html$Html$section,
@@ -7539,7 +7674,7 @@ var $author$project$View$deployPanel = function (model) {
 			[
 				A2(
 				$author$project$View$panelHeader,
-				'Deploy',
+				'Pull & restart',
 				A2(
 					$elm$html$Html$button,
 					_List_fromArray(
@@ -7552,25 +7687,16 @@ var $author$project$View$deployPanel = function (model) {
 					_List_fromArray(
 						[
 							$elm$html$Html$text(
-							(model.b === 2) ? 'Deploying...' : 'Deploy')
+							(model.a === 3) ? 'Pulling and restarting...' : 'Pull & restart')
 						]))),
-				A2(
-				$elm$html$Html$p,
-				_List_fromArray(
-					[
-						$elm$html$Html$Attributes$class('muted')
-					]),
-				_List_fromArray(
-					[
-						$elm$html$Html$text('Takes a backup, stops Home Assistant, pulls from Git, and starts it again.')
-					])),
+				$author$project$View$panelDescription('Back up config, stop Home Assistant, pull from Git, verify, and start again.'),
 				function () {
-				var _v0 = model.P;
+				var _v0 = model.R;
 				if (!_v0.$) {
 					var err = _v0.a;
-					return $author$project$View$errorBox('Deploy request failed: ' + err);
+					return $author$project$View$errorBox('Pull & restart request failed: ' + err);
 				} else {
-					var _v1 = model._;
+					var _v1 = model.ab;
 					if (_v1.$ === 1) {
 						return $elm$html$Html$text('');
 					} else {
@@ -7702,7 +7828,6 @@ var $author$project$View$diffView = function (model) {
 		}
 	}
 };
-var $elm$core$Basics$neq = _Utils_notEqual;
 var $author$project$View$PublishClicked = {$: 13};
 var $author$project$View$PushClicked = {$: 15};
 var $author$project$View$SelectAll = {$: 8};
@@ -7711,12 +7836,12 @@ var $author$project$View$SetMessage = function (a) {
 	return {$: 10, a: a};
 };
 var $author$project$View$canPublish = function (model) {
-	return (!model.b) && ((!model.A) && ((!$elm$core$Set$isEmpty(model.h)) && (!$elm$core$String$isEmpty(
-		$elm$core$String$trim(model.Q)))));
+	return (!model.a) && ((!model.B) && ((!$elm$core$Set$isEmpty(model.h)) && (!$elm$core$String$isEmpty(
+		$elm$core$String$trim(model.S)))));
 };
 var $author$project$View$canPush = F2(
 	function (model, data) {
-		return (!model.b) && ((!model.A) && (data.aD > 0));
+		return (!model.a) && ((!model.B) && (data.aF > 0));
 	});
 var $author$project$View$LoadDiff = function (a) {
 	return {$: 5, a: a};
@@ -7787,7 +7912,7 @@ var $elm$html$Html$tr = _VirtualDom_node('tr');
 var $elm$html$Html$Attributes$type_ = $elm$html$Html$Attributes$stringProperty('type');
 var $author$project$View$fileRow = F2(
 	function (model, file) {
-		var selected = A2($elm$core$Set$member, file.aZ, model.h);
+		var selected = A2($elm$core$Set$member, file.a$, model.h);
 		return A2(
 			$elm$html$Html$tr,
 			_List_fromArray(
@@ -7812,8 +7937,8 @@ var $author$project$View$fileRow = F2(
 									$elm$html$Html$Attributes$type_('checkbox'),
 									$elm$html$Html$Attributes$checked(selected),
 									$elm$html$Html$Events$onCheck(
-									$author$project$View$ToggleFile(file.aZ)),
-									$elm$html$Html$Attributes$disabled(!(!model.b))
+									$author$project$View$ToggleFile(file.a$)),
+									$elm$html$Html$Attributes$disabled(!(!model.a))
 								]),
 							_List_Nil)
 						])),
@@ -7844,12 +7969,12 @@ var $author$project$View$fileRow = F2(
 								[
 									$elm$html$Html$Attributes$class('link'),
 									$elm$html$Html$Events$onClick(
-									$author$project$View$LoadDiff(file.aZ)),
-									$elm$html$Html$Attributes$disabled(!(!model.b))
+									$author$project$View$LoadDiff(file.a$)),
+									$elm$html$Html$Attributes$disabled(!(!model.a))
 								]),
 							_List_fromArray(
 								[
-									$elm$html$Html$text(file.aZ)
+									$elm$html$Html$text(file.a$)
 								]))
 						]))
 				]));
@@ -8003,9 +8128,9 @@ var $author$project$View$previewView = F2(
 					_List_Nil,
 					_List_fromArray(
 						[
-							$elm$html$Html$text('Branch: ' + data.aI)
+							$elm$html$Html$text('Branch: ' + data.aK)
 						])),
-					(data.aD > 0) ? A2(
+					(data.aF > 0) ? A2(
 					$elm$html$Html$p,
 					_List_fromArray(
 						[
@@ -8014,10 +8139,10 @@ var $author$project$View$previewView = F2(
 					_List_fromArray(
 						[
 							$elm$html$Html$text(
-							A3($author$project$View$countLabel, data.aD, 'existing commit', 'existing commits') + ' will also be pushed.')
+							A3($author$project$View$countLabel, data.aF, 'existing commit', 'existing commits') + ' will also be pushed.')
 						])) : $elm$html$Html$text(''),
-					model.A ? $author$project$View$warningBox('This preview is stale. Refresh and review before publishing.') : $elm$html$Html$text(''),
-					$elm$core$List$isEmpty(data.aO) ? A2(
+					model.B ? $author$project$View$warningBox('This preview is stale. Refresh and review before publishing.') : $elm$html$Html$text(''),
+					$elm$core$List$isEmpty(data.aQ) ? A2(
 					$elm$html$Html$p,
 					_List_fromArray(
 						[
@@ -8025,7 +8150,7 @@ var $author$project$View$previewView = F2(
 						]),
 					_List_fromArray(
 						[
-							$elm$html$Html$text('No changes to publish.')
+							$elm$html$Html$text('No changes to commit.')
 						])) : A2(
 					$elm$html$Html$div,
 					_List_Nil,
@@ -8044,7 +8169,7 @@ var $author$project$View$previewView = F2(
 									_List_fromArray(
 										[
 											$elm$html$Html$Events$onClick($author$project$View$SelectAll),
-											$elm$html$Html$Attributes$disabled(!(!model.b))
+											$elm$html$Html$Attributes$disabled(!(!model.a))
 										]),
 									_List_fromArray(
 										[
@@ -8055,7 +8180,7 @@ var $author$project$View$previewView = F2(
 									_List_fromArray(
 										[
 											$elm$html$Html$Events$onClick($author$project$View$SelectNone),
-											$elm$html$Html$Attributes$disabled(!(!model.b))
+											$elm$html$Html$Attributes$disabled(!(!model.a))
 										]),
 									_List_fromArray(
 										[
@@ -8073,7 +8198,7 @@ var $author$project$View$previewView = F2(
 											$elm$core$String$fromInt(selectedCount) + ' selected')
 										]))
 								])),
-							A2($author$project$View$fileTable, model, data.aO),
+							A2($author$project$View$fileTable, model, data.aQ),
 							A2(
 							$elm$html$Html$label,
 							_List_fromArray(
@@ -8093,10 +8218,10 @@ var $author$project$View$previewView = F2(
 									$elm$html$Html$textarea,
 									_List_fromArray(
 										[
-											$elm$html$Html$Attributes$value(model.Q),
+											$elm$html$Html$Attributes$value(model.S),
 											$elm$html$Html$Events$onInput($author$project$View$SetMessage),
 											$elm$html$Html$Attributes$rows(3),
-											$elm$html$Html$Attributes$disabled(!(!model.b))
+											$elm$html$Html$Attributes$disabled(!(!model.a))
 										]),
 									_List_Nil)
 								])),
@@ -8112,10 +8237,10 @@ var $author$project$View$previewView = F2(
 							_List_fromArray(
 								[
 									$elm$html$Html$text(
-									(model.b === 3) ? 'Publishing...' : 'Publish selected')
+									(model.a === 4) ? 'Committing and pushing...' : 'Commit & push selected')
 								]))
 						])),
-					(data.aD > 0) ? A2(
+					(data.aF > 0) ? A2(
 					$elm$html$Html$div,
 					_List_fromArray(
 						[
@@ -8134,7 +8259,7 @@ var $author$project$View$previewView = F2(
 							_List_fromArray(
 								[
 									$elm$html$Html$text(
-									(model.b === 4) ? 'Pushing...' : 'Push existing commits')
+									(model.a === 5) ? 'Pushing...' : 'Push existing commits')
 								]))
 						])) : $elm$html$Html$text('')
 				]));
@@ -8145,10 +8270,10 @@ var $author$project$View$publishOutcomeViewFor = F2(
 		switch (outcome.$) {
 			case 0:
 				var reason = outcome.a;
-				return $author$project$View$errorBox('Publish request invalid: ' + reason);
+				return $author$project$View$errorBox('Commit & push request invalid: ' + reason);
 			case 1:
 				var reason = outcome.a;
-				return $author$project$View$errorBox('Publish blocked: ' + reason);
+				return $author$project$View$errorBox('Commit & push blocked: ' + reason);
 			case 2:
 				var reason = outcome.a;
 				return A2(
@@ -8203,21 +8328,21 @@ var $author$project$View$publishOutcomeViewFor = F2(
 			default:
 				var data = outcome.a;
 				return $author$project$View$successBox(
-					'Published ' + (A2($elm$core$String$left, 12, data.aK) + (' on ' + (data.aI + (' (' + (A3($author$project$View$countLabel, data.a$, 'commit', 'commits') + ' pushed).'))))));
+					'Committed and pushed ' + (A2($elm$core$String$left, 12, data.aM) + (' on ' + (data.aK + (' (' + (A3($author$project$View$countLabel, data.a1, 'commit', 'commits') + ' pushed).'))))));
 		}
 	});
 var $author$project$View$publishOutcomeView = function (model) {
-	var _v0 = model.N;
+	var _v0 = model.O;
 	if (!_v0.$) {
 		var err = _v0.a;
-		return $author$project$View$errorBox('Publish request failed: ' + err);
+		return $author$project$View$errorBox('Commit & push request failed: ' + err);
 	} else {
-		var _v1 = model.B;
+		var _v1 = model.C;
 		if (_v1.$ === 1) {
 			return $elm$html$Html$text('');
 		} else {
 			var outcome = _v1.a;
-			return A2($author$project$View$publishOutcomeViewFor, model.b, outcome);
+			return A2($author$project$View$publishOutcomeViewFor, model.a, outcome);
 		}
 	}
 };
@@ -8227,7 +8352,7 @@ var $author$project$View$pushOutcomeView = function (model) {
 		var err = _v0.a;
 		return $author$project$View$errorBox('Push request failed: ' + err);
 	} else {
-		var _v1 = model.v;
+		var _v1 = model.w;
 		if (_v1.$ === 1) {
 			return $elm$html$Html$text('');
 		} else {
@@ -8271,18 +8396,19 @@ var $author$project$View$publishPanel = function (model) {
 			[
 				A2(
 				$author$project$View$panelHeader,
-				'Publish',
+				'Commit & push',
 				A2(
 					$elm$html$Html$button,
 					_List_fromArray(
 						[
 							$elm$html$Html$Events$onClick($author$project$View$RefreshPreview),
-							$elm$html$Html$Attributes$disabled(!(!model.b))
+							$elm$html$Html$Attributes$disabled(!(!model.a))
 						]),
 					_List_fromArray(
 						[
 							$elm$html$Html$text('Refresh preview')
 						]))),
+				$author$project$View$panelDescription('Select changed files, review their diffs, commit, and push to Git.'),
 				function () {
 				var _v0 = model.r;
 				switch (_v0.$) {
@@ -8303,7 +8429,7 @@ var $author$project$View$publishPanel = function (model) {
 					default:
 						if (_v0.a.$ === 1) {
 							var reason = _v0.a.a;
-							return $author$project$View$errorBox('Publish blocked: ' + reason);
+							return $author$project$View$errorBox('Commit & push blocked: ' + reason);
 						} else {
 							var data = _v0.a.a;
 							return A2($author$project$View$previewView, model, data);
@@ -8365,7 +8491,7 @@ var $author$project$View$changesView = function (state) {
 							_List_Nil,
 							_List_fromArray(
 								[
-									$elm$html$Html$text(change.aZ)
+									$elm$html$Html$text(change.a$)
 								]))
 						]));
 			},
@@ -8381,11 +8507,11 @@ var $author$project$View$gateView = function (gate) {
 				]),
 			_List_fromArray(
 				[
-					$elm$html$Html$text('Deploy gate is open.')
+					$elm$html$Html$text('Pull & restart is allowed.')
 				]));
 	} else {
 		var reason = gate.a;
-		return $author$project$View$errorBox('Deploy blocked: ' + reason);
+		return $author$project$View$errorBox('Pull & restart blocked: ' + reason);
 	}
 };
 var $author$project$View$statusPanel = function (model) {
@@ -8405,12 +8531,13 @@ var $author$project$View$statusPanel = function (model) {
 					_List_fromArray(
 						[
 							$elm$html$Html$Events$onClick($author$project$View$RefreshAll),
-							$elm$html$Html$Attributes$disabled(!(!model.b))
+							$elm$html$Html$Attributes$disabled(!(!model.a))
 						]),
 					_List_fromArray(
 						[
 							$elm$html$Html$text('Refresh')
 						]))),
+				$author$project$View$panelDescription('Git state and whether a pull is allowed.'),
 				function () {
 				var _v0 = model.I;
 				switch (_v0.$) {
@@ -8441,10 +8568,10 @@ var $author$project$View$statusPanel = function (model) {
 									_List_fromArray(
 										[
 											$elm$html$Html$text(
-											$author$project$View$describeGitState(statusView.a3))
+											$author$project$View$describeGitState(statusView.a5))
 										])),
-									$author$project$View$gateView(statusView.aP),
-									$author$project$View$changesView(statusView.a3)
+									$author$project$View$gateView(statusView.aR),
+									$author$project$View$changesView(statusView.a5)
 								]));
 				}
 			}()
@@ -8482,22 +8609,23 @@ var $author$project$View$view = function (model) {
 							]),
 						_List_fromArray(
 							[
-								$elm$html$Html$text('Deploy config from Git, or publish selected config files back to Git.')
+								$elm$html$Html$text('Check the configuration, commit and push local changes, or pull from Git and restart Home Assistant.')
 							]))
 					])),
 				$author$project$View$statusPanel(model),
 				$author$project$View$publishPanel(model),
+				$author$project$View$checkPanel(model),
 				$author$project$View$deployPanel(model)
 			]));
 };
 var $author$project$Main$main = $elm$browser$Browser$element(
 	{
-		aS: $author$project$Main$init,
-		a6: function (_v0) {
+		aU: $author$project$Main$init,
+		a8: function (_v0) {
 			return $elm$core$Platform$Sub$none;
 		},
-		a9: $author$project$Main$update,
-		ba: $author$project$View$view
+		bb: $author$project$Main$update,
+		bc: $author$project$View$view
 	});
 _Platform_export({'Main':{'init':$author$project$Main$main(
 	$elm$json$Json$Decode$succeed(0))(0)}});}(this));

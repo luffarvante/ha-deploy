@@ -1,4 +1,4 @@
-"""Tests for core start/stop outcome mapping."""
+"""Tests for core start/stop/check outcome mapping."""
 
 import ha_core
 import supervisor
@@ -84,4 +84,69 @@ def test_start_unreachable(monkeypatch):
     )
     outcome = ha_core.start_core()
     assert isinstance(outcome, ha_core.CoreStartFailed)
+    assert "unreachable" in outcome.reason
+
+
+# --- check --------------------------------------------------------------------
+
+
+def test_check_ok(monkeypatch):
+    monkeypatch.setattr(
+        supervisor,
+        "supervisor_request",
+        fake_supervisor(
+            supervisor.SupervisorOk(code=200, body={"result": "ok", "data": {}})
+        ),
+    )
+    assert ha_core.check_core() == ha_core.CoreCheckPassed()
+
+
+def test_check_api_error_carries_message(monkeypatch):
+    monkeypatch.setattr(
+        supervisor,
+        "supervisor_request",
+        fake_supervisor(
+            supervisor.SupervisorError(
+                code=400,
+                body={"result": "error", "message": "Invalid config for [sensor]"},
+            )
+        ),
+    )
+    outcome = ha_core.check_core()
+    assert isinstance(outcome, ha_core.CoreCheckFailed)
+    assert "400" in outcome.reason
+    assert "Invalid config for [sensor]" in outcome.reason
+
+
+def test_check_api_error_without_message_uses_body(monkeypatch):
+    monkeypatch.setattr(
+        supervisor,
+        "supervisor_request",
+        fake_supervisor(supervisor.SupervisorError(code=500, body={"result": "error"})),
+    )
+    outcome = ha_core.check_core()
+    assert isinstance(outcome, ha_core.CoreCheckFailed)
+    assert "500" in outcome.reason
+    assert "result" in outcome.reason
+
+
+def test_check_2xx_unexpected_body_fails(monkeypatch):
+    monkeypatch.setattr(
+        supervisor,
+        "supervisor_request",
+        fake_supervisor(supervisor.SupervisorBodyMismatch(code=200, raw="weird")),
+    )
+    outcome = ha_core.check_core()
+    assert isinstance(outcome, ha_core.CoreCheckFailed)
+    assert "non-JSON" in outcome.reason
+
+
+def test_check_unreachable(monkeypatch):
+    monkeypatch.setattr(
+        supervisor,
+        "supervisor_request",
+        fake_supervisor(supervisor.SupervisorUnreachable(reason="timeout")),
+    )
+    outcome = ha_core.check_core()
+    assert isinstance(outcome, ha_core.CoreCheckFailed)
     assert "unreachable" in outcome.reason

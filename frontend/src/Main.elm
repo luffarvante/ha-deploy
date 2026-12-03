@@ -161,6 +161,8 @@ update msg model =
                         { model
                             | busy = Idle
                             , deployResult = Just outcome
+                            , checkResult = Nothing
+                            , checkError = Nothing
                         }
 
                 Err err ->
@@ -248,6 +250,28 @@ update msg model =
                     ( { model
                         | busy = Idle
                         , pushError = Just (errorToString err)
+                      }
+                    , Cmd.none
+                    )
+
+        CheckClicked ->
+            ( { model
+                | busy = BusyCheck
+                , checkError = Nothing
+                , checkResult = Nothing
+              }
+            , Api.checkCore CheckFinished
+            )
+
+        CheckFinished result ->
+            case result of
+                Ok outcome ->
+                    ( { model | busy = Idle, checkResult = Just outcome }, Cmd.none )
+
+                Err err ->
+                    ( { model
+                        | busy = Idle
+                        , checkError = Just (errorToString err)
                       }
                     , Cmd.none
                     )

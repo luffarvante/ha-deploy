@@ -1,7 +1,8 @@
 # HA Deploy — deploy flow design
 
 Status: deploy flow implemented and validated on `main` (at `bd94cb9`). The
-v2c publish backend and Elm frontend are implemented. v2d remains future work.
+v2c publish backend and Elm frontend are implemented. A standalone config-check
+panel and clearer section names were added on top. v2d remains future work.
 
 ## Implementation context
 
@@ -35,7 +36,7 @@ Run from the project root:
 
 Current baseline:
 
-- `pytest`: 156 passed.
+- `pytest`: 164 passed.
 - `basedpyright`: 0 errors; `--level error` exits `0`.
 - `ruff check`: passes.
 - `ruff format --check`: passes after `DESIGN.md` is formatted.
@@ -82,12 +83,14 @@ were replaced.
 ### Server and retest
 
 - HAOS 18.4 amd64 at `192.168.0.30`; Core 2026.11.0; Supervisor 2026.10.5.
-- App source version is 2026.4.0 (v2c publish + Elm UI); pushed and installed,
-  basic server retest passed on 2026-12-01.
+- App source version is 2026.4.1 (config check + clearer section names);
+  2026.4.0 is installed and was used to edit, commit, and push from the app UI.
 - Deploy happy path validated end-to-end (on the earlier 2026.3.3 build).
 - Not yet exercised on the server: publish failure paths (stale preview
-  rejection, push failure + Retry push) and the deploy failure/recovery paths.
-- Next: those failure-path retests, then v2d. No server access from the agent.
+  rejection, push failure + Retry push), the deploy failure/recovery paths, and
+  the new config check.
+- Next: install 2026.4.1, retest those paths, then v2d. No server access from
+  the agent.
 
 ### Prior decisions that must not be re-litigated
 
@@ -175,11 +178,16 @@ Owns git execution, status parsing, and gate rules:
 
 ### `ha_core.py`
 
-Owns core start/stop only:
+Owns core start/stop and config check:
 
 - `CoreStopped`, `CoreStopFailed`, `CoreStopResult`
 - `CoreStarted`, `CoreStartFailed`, `CoreStartResult`
-- `stop_core()`, `start_core()`
+- `CoreCheckPassed`, `CoreCheckFailed`, `CoreCheckResult`
+- `stop_core()`, `start_core()`, `check_core()`
+
+`check_core()` calls the Supervisor's `POST /core/check` and maps a 2xx to
+`CoreCheckPassed`; a non-2xx body's `message` (the check log) becomes the
+failure `reason`. It never restarts the core.
 
 There is no `CoreState` type. `CoreStartResult` is the result of a recovery
 action, not a state field.
@@ -231,13 +239,15 @@ The compiled artifact is committed at `rootfs/app/web/main.js`; CSS lives at
 ### `server.py`
 
 Routes and serialization only. It calls `deploy.deploy()`,
-`publish.preview()`, `publish.diff()`, `publish.publish()`, and
-`publish.retry_push()`; it does not sequence phases.
+`publish.preview()`, `publish.diff()`, `publish.publish()`,
+`publish.retry_push()`, and `ha_core.check_core()`; it does not sequence
+phases.
 
 Current and planned routes:
 
 - `GET /status` serves `StatusView`.
 - `POST /deploy` runs the deploy and serializes `DeployOutcome`.
+- `POST /core/check` serves `CoreCheckResult` without restarting the core.
 - `GET /publish/preview` serves `PublishPreview`.
 - `GET /publish/diff?path=...` serves `PublishDiff`.
 - `POST /publish` decodes `PublishRequest` and serves `PublishOutcome`.
@@ -805,20 +815,26 @@ This handles both a failed Publish push and pre-existing unpushed commits.
 - Elm 0.19.1, `Browser.element`; no URL routing.
 - `init` loads `/status` and `/publish/preview`.
 - The model holds status, preview, selected paths, active diff, commit message,
-  busy state, and the last result.
-- The publish panel renders the file list with status and path, a checkbox per
-  file, and Select all / Select none.
+  check result, busy state, and the last result.
+- Section names describe the action: **Status**, **Commit & push**,
+  **Check config**, **Pull & restart**. Each header has a one-line description.
+- The commit & push panel renders the file list with status and path, a checkbox
+  per file, and Select all / Select none.
 - Clicking a row loads its diff on demand. The checkbox is independent.
-- Publish is disabled when nothing is selected, the message is empty, a request
-  is running, or the preview is stale.
+- Commit & push is disabled when nothing is selected, the message is empty, a
+  request is running, or the preview is stale.
 - When `ahead > 0`, the panel states how many existing commits will also be
   pushed.
 - `PublishPushFailed` renders Retry push; `PublishStale` renders Refresh.
-- The deploy panel remains, decoding `DeployOutcome`.
+- The check panel has its own button and shows the pass/fail outcome and log.
+  It is independent of pulling and never restarts the core, so it still works
+  while Home Assistant is up.
+- The pull & restart panel decodes `DeployOutcome`; the backend kind names are
+  unchanged.
 - The old “Create test file” button is removed from the UI. `POST /create`
   remains until v2d cleanup.
-- The custom confirmation modal is v2d; v2c uses the selection and Publish
-  button as the explicit confirmation.
+- The custom confirmation modal is v2d; the selection and Commit & push button
+  are the explicit confirmation.
 
 ### Build and shipping
 

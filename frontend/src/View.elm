@@ -25,6 +25,7 @@ type Loadable a
 type Busy
     = Idle
     | BusyRefresh
+    | BusyCheck
     | BusyDeploy
     | BusyPublish
     | BusyPush
@@ -49,6 +50,8 @@ type alias Model =
     , deployError : Maybe String
     , publishError : Maybe String
     , pushError : Maybe String
+    , checkResult : Maybe CoreCheckOutcome
+    , checkError : Maybe String
     }
 
 
@@ -70,6 +73,8 @@ type Msg
     | PublishFinished (Result Http.Error PublishOutcome)
     | PushClicked
     | PushFinished (Result Http.Error PushOutcome)
+    | CheckClicked
+    | CheckFinished (Result Http.Error CoreCheckOutcome)
 
 
 initModel : Model
@@ -87,6 +92,8 @@ initModel =
     , deployError = Nothing
     , publishError = Nothing
     , pushError = Nothing
+    , checkResult = Nothing
+    , checkError = Nothing
     }
 
 
@@ -96,10 +103,11 @@ view model =
         [ header [ class "app-header" ]
             [ h1 [] [ text "HA Deploy" ]
             , p [ class "muted" ]
-                [ text "Deploy config from Git, or publish selected config files back to Git." ]
+                [ text "Check the configuration, commit and push local changes, or pull from Git and restart Home Assistant." ]
             ]
         , statusPanel model
         , publishPanel model
+        , checkPanel model
         , deployPanel model
         ]
 
@@ -110,6 +118,11 @@ panelHeader title action =
         [ h2 [] [ text title ]
         , action
         ]
+
+
+panelDescription : String -> Html Msg
+panelDescription description =
+    p [ class "panel-description" ] [ text description ]
 
 
 errorBox : String -> Html Msg
@@ -144,6 +157,7 @@ statusPanel model =
                 [ onClick RefreshAll, disabled (model.busy /= Idle) ]
                 [ text "Refresh" ]
             )
+        , panelDescription "Git state and whether a pull is allowed."
         , case model.status of
             Loading ->
                 p [ class "muted" ] [ text "Checking status..." ]
@@ -164,10 +178,10 @@ gateView : GateVerdict -> Html Msg
 gateView gate =
     case gate of
         GatePass ->
-            p [ class "message success" ] [ text "Deploy gate is open." ]
+            p [ class "message success" ] [ text "Pull & restart is allowed." ]
 
         GateBlocked reason _ ->
-            errorBox ("Deploy blocked: " ++ reason)
+            errorBox ("Pull & restart blocked: " ++ reason)
 
 
 changesView : GitState -> Html Msg
@@ -264,11 +278,12 @@ countLabel count singular plural =
 publishPanel : Model -> Html Msg
 publishPanel model =
     section [ class "panel" ]
-        [ panelHeader "Publish"
+        [ panelHeader "Commit & push"
             (button
                 [ onClick RefreshPreview, disabled (model.busy /= Idle) ]
                 [ text "Refresh preview" ]
             )
+        , panelDescription "Select changed files, review their diffs, commit, and push to Git."
         , case model.preview of
             Loading ->
                 p [ class "muted" ] [ text "Loading changes..." ]
@@ -277,7 +292,7 @@ publishPanel model =
                 errorBox ("Preview request failed: " ++ err)
 
             Loaded (PreviewBlocked reason) ->
-                errorBox ("Publish blocked: " ++ reason)
+                errorBox ("Commit & push blocked: " ++ reason)
 
             Loaded (PreviewReady data) ->
                 previewView model data
@@ -311,7 +326,7 @@ previewView model data =
           else
             text ""
         , if List.isEmpty data.files then
-            p [ class "muted" ] [ text "No changes to publish." ]
+            p [ class "muted" ] [ text "No changes to commit." ]
 
           else
             div []
@@ -343,10 +358,10 @@ previewView model data =
                     ]
                     [ text
                         (if model.busy == BusyPublish then
-                            "Publishing..."
+                            "Committing and pushing..."
 
                          else
-                            "Publish selected"
+                            "Commit & push selected"
                         )
                     ]
                 ]
@@ -430,7 +445,7 @@ publishOutcomeView : Model -> Html Msg
 publishOutcomeView model =
     case model.publishError of
         Just err ->
-            errorBox ("Publish request failed: " ++ err)
+            errorBox ("Commit & push request failed: " ++ err)
 
         Nothing ->
             case model.publishResult of
@@ -445,10 +460,10 @@ publishOutcomeViewFor : Busy -> PublishOutcome -> Html Msg
 publishOutcomeViewFor busy outcome =
     case outcome of
         PublishInvalid reason ->
-            errorBox ("Publish request invalid: " ++ reason)
+            errorBox ("Commit & push request invalid: " ++ reason)
 
         PublishBlocked reason ->
-            errorBox ("Publish blocked: " ++ reason)
+            errorBox ("Commit & push blocked: " ++ reason)
 
         PublishStale reason ->
             div []
@@ -482,7 +497,7 @@ publishOutcomeViewFor busy outcome =
 
         PublishSucceeded data ->
             successBox
-                ("Published "
+                ("Committed and pushed "
                     ++ String.left 12 data.commit
                     ++ " on "
                     ++ data.branch
@@ -525,10 +540,53 @@ pushOutcomeView model =
                                 [ text ("No unpushed commits on " ++ branch ++ ".") ]
 
 
+checkPanel : Model -> Html Msg
+checkPanel model =
+    section [ class "panel" ]
+        [ panelHeader "Check config"
+            (button
+                [ onClick CheckClicked, disabled (model.busy /= Idle) ]
+                [ text
+                    (if model.busy == BusyCheck then
+                        "Checking..."
+
+                     else
+                        "Run config check"
+                    )
+                ]
+            )
+        , panelDescription "Runs Home Assistant's configuration check without restarting anything."
+        , case model.checkError of
+            Just err ->
+                errorBox ("Config check request failed: " ++ err)
+
+            Nothing ->
+                case model.checkResult of
+                    Nothing ->
+                        text ""
+
+                    Just outcome ->
+                        checkOutcomeView outcome
+        ]
+
+
+checkOutcomeView : CoreCheckOutcome -> Html Msg
+checkOutcomeView outcome =
+    case outcome of
+        CoreCheckPassed ->
+            successBox "Configuration is valid."
+
+        CoreCheckFailed reason ->
+            div []
+                [ errorBox "Configuration check failed."
+                , outputBox reason
+                ]
+
+
 deployPanel : Model -> Html Msg
 deployPanel model =
     section [ class "panel" ]
-        [ panelHeader "Deploy"
+        [ panelHeader "Pull & restart"
             (button
                 [ class "primary"
                 , onClick DeployClicked
@@ -536,18 +594,17 @@ deployPanel model =
                 ]
                 [ text
                     (if model.busy == BusyDeploy then
-                        "Deploying..."
+                        "Pulling and restarting..."
 
                      else
-                        "Deploy"
+                        "Pull & restart"
                     )
                 ]
             )
-        , p [ class "muted" ]
-            [ text "Takes a backup, stops Home Assistant, pulls from Git, and starts it again." ]
+        , panelDescription "Back up config, stop Home Assistant, pull from Git, verify, and start again."
         , case model.deployError of
             Just err ->
-                errorBox ("Deploy request failed: " ++ err)
+                errorBox ("Pull & restart request failed: " ++ err)
 
             Nothing ->
                 case model.deployResult of
@@ -585,13 +642,13 @@ deployOutcomeView outcome =
     case outcome of
         DeploySucceeded data ->
             div []
-                [ successBox ("Deploy succeeded. Backup: " ++ data.backup)
+                [ successBox ("Pull & restart succeeded. Backup: " ++ data.backup)
                 , outputBox data.output
                 ]
 
         BlockedBeforeBackup reason state ->
             div []
-                [ errorBox ("Deploy blocked before backup: " ++ reason)
+                [ errorBox ("Pull & restart blocked before backup: " ++ reason)
                 , p [] [ text (describeGitState state) ]
                 ]
 
@@ -603,7 +660,7 @@ deployOutcomeView outcome =
 
         BlockedAfterStop reason state backup restart ->
             div []
-                [ errorBox ("Deploy blocked after stop: " ++ reason)
+                [ errorBox ("Pull & restart blocked after stop: " ++ reason)
                 , p [] [ text (describeGitState state) ]
                 , p [ class "muted" ] [ text ("Backup: " ++ backup) ]
                 , p [] [ text (restartText restart) ]

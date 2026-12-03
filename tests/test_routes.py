@@ -276,6 +276,41 @@ def test_deploy_route_last_resort_catch_guarantees_json(api, monkeypatch):
     assert "RuntimeError('boom')" in body["reason"]
 
 
+# --- /core/check -------------------------------------------------------------
+
+
+def test_core_check_ok(api, monkeypatch):
+    monkeypatch.setattr(ha_core, "check_core", lambda: ha_core.CoreCheckPassed())
+    status, body = json_request(api, "/core/check", method="POST")
+    assert status == 200
+    assert body == {"kind": "core-check-passed"}
+
+
+def test_core_check_failed_serializes_reason(api, monkeypatch):
+    monkeypatch.setattr(
+        ha_core,
+        "check_core",
+        lambda: ha_core.CoreCheckFailed(reason="Invalid config for [sensor]"),
+    )
+    status, body = json_request(api, "/core/check", method="POST")
+    assert status == 200
+    assert body == {
+        "kind": "core-check-failed",
+        "reason": "Invalid config for [sensor]",
+    }
+
+
+def test_core_check_last_resort_catch_guarantees_json(api, monkeypatch):
+    def boom():
+        raise RuntimeError("check boom")
+
+    monkeypatch.setattr(ha_core, "check_core", boom)
+    status, body = json_request(api, "/core/check", method="POST")
+    assert status == 500
+    assert body["kind"] == "core-check-route-crash"
+    assert "RuntimeError('check boom')" in body["reason"]
+
+
 # --- /publish routes ---------------------------------------------------------
 
 

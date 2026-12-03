@@ -1,5 +1,6 @@
 module Types exposing
     ( Change
+    , CoreCheckOutcome(..)
     , CoreStartResult(..)
     , DeployOutcome(..)
     , DeploySuccess
@@ -96,6 +97,11 @@ type PushOutcome
     | PushBlocked String
     | PushFailed String
     | PushNothing String
+
+
+type CoreCheckOutcome
+    = CoreCheckPassed
+    | CoreCheckFailed String
 
 
 type CoreStartResult

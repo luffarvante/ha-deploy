@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import deploy as deploy_module
 import git_state
+import ha_core
 import publish as publish_module
 from typing_extensions import override
 
@@ -154,7 +155,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        """Route POST: /create, /deploy, /publish, /publish/push."""
+        """Route POST: /create, /core/check, /deploy, /publish, /publish/push."""
         if self.path == "/create":
             if not os.path.exists(GIT_DIR):
                 result = {"ok": False, "error": f"{GIT_DIR} not mounted"}
@@ -190,6 +191,25 @@ class Handler(BaseHTTPRequestHandler):
                     result = publish_module.retry_push(git_state.derive_git_env())
             except Exception as e:
                 self._send_publish_crash(e)
+            else:
+                self._send_json(result.model_dump_json().encode())
+            return
+
+        if self.path == "/core/check":
+            # check_core() never lets errors escape; this catch is the
+            # last-resort guarantee that /core/check always answers with JSON.
+            try:
+                result = ha_core.check_core()
+            except Exception as e:
+                logging.getLogger(__name__).exception(
+                    "CHECK: unexpected error (last-resort catch)"
+                )
+                payload = (
+                    ha_core.CoreCheckRouteCrash(reason=repr(e))
+                    .model_dump_json()
+                    .encode()
+                )
+                self._send_json(payload, status=500)
             else:
                 self._send_json(result.model_dump_json().encode())
             return

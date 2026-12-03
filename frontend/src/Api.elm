@@ -1,4 +1,4 @@
-module Api exposing (deploy, diff, preview, publish, push, status)
+module Api exposing (checkCore, deploy, diff, preview, publish, push, status)
 
 import Http
 import Json.Decode as Decode
@@ -232,6 +232,23 @@ pushOutcomeDecoder =
             )
 
 
+coreCheckDecoder : Decode.Decoder CoreCheckOutcome
+coreCheckDecoder =
+    Decode.field "kind" Decode.string
+        |> Decode.andThen
+            (\kind ->
+                case kind of
+                    "core-check-passed" ->
+                        Decode.succeed CoreCheckPassed
+
+                    "core-check-failed" ->
+                        Decode.map CoreCheckFailed (Decode.field "reason" Decode.string)
+
+                    _ ->
+                        Decode.fail ("unknown core check result: " ++ kind)
+            )
+
+
 coreStartDecoder : Decode.Decoder CoreStartResult
 coreStartDecoder =
     Decode.field "kind" Decode.string
@@ -358,6 +375,15 @@ push toMsg =
         { url = "publish/push"
         , body = Http.emptyBody
         , expect = Http.expectJson toMsg pushOutcomeDecoder
+        }
+
+
+checkCore : (Result Http.Error CoreCheckOutcome -> msg) -> Cmd msg
+checkCore toMsg =
+    Http.post
+        { url = "core/check"
+        , body = Http.emptyBody
+        , expect = Http.expectJson toMsg coreCheckDecoder
         }
 
 
